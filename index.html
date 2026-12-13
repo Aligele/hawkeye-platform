@@ -2053,11 +2053,12 @@ function itemName(id){var x=byId(SH.items,id);return x?[x.name,x.size,x.colour].
 function bName(id){var x=SH.b.filter(function(b){return String(b.id)===String(id)})[0];return x?x.name:""}
 function localDay(ts){var d=new Date(ts);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 function todaySales(br){return SH.moves.filter(function(m){return m.kind==="sale"&&localDay(m.at)===today()&&(!br||String(m.branch_id)===String(br))})}
-function lowList(){var out=[];SH.items.forEach(function(i){SH.b.forEach(function(b){var q=qtyAt(i.id,b.id);if(q<=i.low_at)out.push({i:i,b:b,q:q})})});return out}
+function liveItems(){return SH.items.filter(function(i){return i.active!==false})}
+function lowList(){var out=[];liveItems().forEach(function(i){SH.b.forEach(function(b){var q=qtyAt(i.id,b.id);if(q<=i.low_at)out.push({i:i,b:b,q:q})})});return out}
 function bCards(){return '<div class="figs">'+SH.b.map(function(b){var s=todaySales(b.id);return '<div class="fig"><small>'+esc(b.name)+'</small><strong>'+fmt(sum(s,function(m){return m.amount}))+'</strong><em>'+sum(s,function(m){return m.qty})+' sold today</em></div>'}).join("")+'</div>'}
 function moveRow(m){
-  var t=m.kind==="sale"?bName(m.branch_id)+" · "+(m.method||""):m.kind==="transfer"?bName(m.branch_id)+" → "+bName(m.to_branch_id):"Received at "+bName(m.branch_id);
-  return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc(m.qty+" × "+itemName(m.item_id))+'</span><span class="t2" style="display:block">'+esc(t+" · "+fdate(localDay(m.at)))+'</span></span>'+(m.kind==="sale"?'<span class="amt">'+fmt(m.amount)+'</span>'+(isMgr()?'<button class="btn sm" data-act="s_void" data-id="'+esc(m.id)+'">Undo</button>':""):"")+'</div>';
+  var t=m.kind==="sale"?bName(m.branch_id)+" · "+(m.method||""):m.kind==="transfer"?bName(m.branch_id)+" → "+bName(m.to_branch_id):m.kind==="adjust"?"Correction at "+bName(m.branch_id)+" by "+memberName(m.by_user):"Received at "+bName(m.branch_id);
+  return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc((m.kind==="adjust"&&m.qty>0?"+":"")+m.qty+" × "+itemName(m.item_id))+'</span><span class="t2" style="display:block">'+esc(t+" · "+fdate(localDay(m.at)))+'</span></span>'+(m.kind==="sale"?'<span class="amt">'+fmt(m.amount)+'</span>'+(isMgr()?'<button class="btn sm" data-act="s_void" data-id="'+esc(m.id)+'">Undo</button>':""):"")+'</div>';
 }
 function vShopCard(){
   var low=lowList();
@@ -2067,8 +2068,8 @@ function vStock(){
   var h='<div class="row-h"><h2>Stock</h2></div>';
   if(isMgr())h+='<div class="acts" style="margin-top:12px"><button class="btn pri" data-act="s_item">'+ICON.plus+'New item</button><button class="btn" data-act="s_receive">'+ICON.plus+'Receive stock</button></div>';
   h+='<div class="sec" style="margin-top:14px">';
-  if(!SH.items.length)return h+'<div class="empty"><b>No items yet</b><span>Add each thobe with its size, colour and price, then receive stock into a branch.</span></div></div>';
-  h+='<div class="list">'+SH.items.map(function(i){return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc(itemName(i.id))+'</span><span class="t2" style="display:block;white-space:normal">'+SH.b.map(function(b){var q=qtyAt(i.id,b.id);return esc(b.name)+": <b"+(q<=i.low_at?' style="color:var(--bad)"':"")+">"+q+"</b>"}).join(" · ")+'</span></span><span class="amt">'+fmt(i.price)+'</span></div>'}).join("")+'</div></div>';
+  if(!liveItems().length)return h+'<div class="empty"><b>No items yet</b><span>Add each thobe with its size, colour and price, then receive stock into a branch.</span></div></div>';
+  h+='<div class="list">'+liveItems().map(function(i){return '<div><div class="item"><span class="grow"><span class="t1" style="display:block">'+esc(itemName(i.id))+'</span><span class="t2" style="display:block;white-space:normal">'+SH.b.map(function(b){var q=qtyAt(i.id,b.id);return esc(b.name)+": <b"+(q<=i.low_at?' style="color:var(--bad)"':"")+">"+q+"</b>"}).join(" · ")+'</span></span><span class="amt">'+fmt(i.price)+'</span></div>'+(isAdmin()?'<div class="acts" style="margin:6px 0 12px"><button class="btn sm" data-act="s_fix" data-id="'+esc(i.id)+'">Correct quantity</button><button class="btn sm" data-act="s_del" data-id="'+esc(i.id)+'">Delete</button></div>':"")+'</div>'}).join("")+'</div></div>';
   return h;
 }
 function vSales(){
@@ -2080,15 +2081,17 @@ function vTransfers(){
   return '<div class="row-h"><h2>Stock transfers</h2><button class="btn pri sm" data-act="s_transfer">'+ICON.plus+'Transfer</button></div><div class="sec" style="margin-top:14px">'+(list.length?'<div class="list">'+list.map(moveRow).join("")+'</div>':'<div class="empty">No transfers or deliveries yet.</div>')+'</div>';
 }
 function bSelect(label,name,val){return '<div class="field"><label>'+label+'</label><select class="select" name="'+name+'" required>'+SH.b.map(function(b){return '<option value="'+b.id+'"'+(String(val)===String(b.id)?" selected":"")+">"+esc(b.name)+"</option>"}).join("")+"</select></div>"}
-function iSelect(){return '<div class="field"><label>Item</label><select class="select" name="item" required>'+SH.items.map(function(i){return '<option value="'+esc(i.id)+'">'+esc(itemName(i.id))+"</option>"}).join("")+"</select></div>"}
+function iSelect(){return '<div class="field"><label>Item</label><select class="select" name="item" required>'+liveItems().map(function(i){return '<option value="'+esc(i.id)+'">'+esc(itemName(i.id))+"</option>"}).join("")+"</select></div>"}
 function inp(label,name,type,extra){return '<div class="field"><label>'+label+'</label><input class="input" name="'+name+'" type="'+type+'" '+(extra||"")+"></div>"}
-function shopForm(title,kind,body){openSheet(title,'<form id="shopform" data-kind="'+kind+'">'+body+'<div class="acts"><button class="btn pri" type="submit">Save</button></div></form>')}
+function shopForm(title,kind,body,label){openSheet(title,'<form id="shopform" data-kind="'+kind+'">'+body+'<div class="acts"><button class="btn pri" type="submit">'+(label||"Save")+'</button></div></form>')}
 document.addEventListener("click",async function(ev){
   var t=ev.target.closest("[data-act]");if(!t)return;var a=t.dataset.act;
   if(a.indexOf("s_")!==0)return;
   if(a==="s_item")return shopForm("New item","item",inp("Name","name","text",'required maxlength="80"')+inp("Size","size","text")+inp("Colour","colour","text")+inp("Price (KES)","price","number",'required min="0"')+inp("Warn when stock is at or below","low","number",'min="0" value="5"'));
   if(a==="s_void"){var r=await sb.rpc("sd_void_sale",{p_id:t.dataset.id});if(r.error){toast(r.error.message);return}await loadShop();render();toast("Sale removed and stock returned.");return}
-  if(!SH.items.length){toast("Add an item first.");return}
+  if(a==="s_del")return shopForm("Delete item","delete",'<input type="hidden" name="item" value="'+esc(t.dataset.id)+'"><p class="note">Delete <b>'+esc(itemName(t.dataset.id))+'</b> and its stock from all branches? Past sales are kept.</p>',"Delete");
+  if(a==="s_fix")return shopForm("Correct quantity","fix",'<input type="hidden" name="item" value="'+esc(t.dataset.id)+'"><p class="note">'+esc(itemName(t.dataset.id))+': '+SH.b.map(function(b){return esc(b.name)+" "+qtyAt(t.dataset.id,b.id)}).join(", ")+'</p>'+bSelect("Branch","from")+inp("Right quantity now","qty","number",'required min="0" step="1"'));
+  if(!liveItems().length){toast("Add an item first.");return}
   var q=inp("Quantity","qty","number",'required min="1" step="1"');
   if(a==="s_receive")shopForm("Receive stock","receive",iSelect()+bSelect("Into branch","from")+q);
   if(a==="s_sell")shopForm("Record sale","sale",iSelect()+bSelect("Branch","from")+q+inp("Total received (leave empty for list price)","amount","number",'min="0"')+'<div class="field"><label>Paid by</label><select class="select" name="method"><option>M-PESA</option><option>Cash</option><option>Card</option></select></div>');
@@ -2097,7 +2100,9 @@ document.addEventListener("click",async function(ev){
 document.addEventListener("submit",async function(ev){
   var f=ev.target;if(f.id!=="shopform")return;ev.preventDefault();
   var o=formData(f),k=f.dataset.kind,btn=f.querySelector("button[type=submit]");btn.disabled=true;
-  var r=k==="item"?await sb.from("sd_items").insert({name:o.name,size:o.size,colour:o.colour,price:Number(o.price),low_at:Number(o.low||0)})
+  var r=k==="delete"?await sb.rpc("sd_delete_item",{p_item:o.item})
+    :k==="fix"?await sb.rpc("sd_set_qty",{p_item:o.item,p_branch:Number(o.from),p_qty:Number(o.qty)})
+    :k==="item"?await sb.from("sd_items").insert({name:o.name,size:o.size,colour:o.colour,price:Number(o.price),low_at:Number(o.low||0)})
     :await sb.rpc("sd_move",{p_kind:k,p_item:o.item,p_from:Number(o.from),p_qty:Number(o.qty),p_to:o.to?Number(o.to):null,p_amount:o.amount?Number(o.amount):null,p_method:o.method||null});
   if(r.error){btn.disabled=false;toast(k==="item"?(r.error.code==="23505"?"That item already exists.":dbErr(r.error)):r.error.message);return}
   closeSheet();await loadShop();render();toast("Saved.");
