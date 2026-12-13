@@ -1,12 +1,12 @@
 {
- "name": "Hawkeye Management System",
- "short_name": "Hawkeye",
- "description": "Workers, pay and spending for Hawkeye Africa.",
+ "name": "Sidra Thobes Management System",
+ "short_name": "Sidra Thobes",
+ "description": "Stock, sales and staff for Sidra Thobes.",
  "start_url": "/",
  "scope": "/",
  "display": "standalone",
  "background_color": "#F5F6F3",
- "theme_color": "#0F6E3D",
+ "theme_color": "#6E1F35",
  "icons": [
   {
    "src": "/icons/icon-192.png",
