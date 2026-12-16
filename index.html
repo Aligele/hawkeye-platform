@@ -339,7 +339,7 @@ dl.kv{margin:0}
 <script>
 (function(){
 "use strict";
-var CATS=["Salary","Rent","Stationery & office supplies","Ads","AWS","Supabase","Claude Code","Fuel","Transport","Equipment","Repairs","Meals","Airtime & data","Utilities","Salary advance","Medical","Other"];
+var CATS=["Rent","Stationery & office supplies","Ads","AWS","Supabase","Claude Code","Fuel","Transport","Equipment","Repairs","Meals","Airtime & data","Utilities","Salary advance","Medical","Other"];
 var TYPES=["Permanent","Contract","Casual"];
 var STATUSES=["Active","On leave","Exited"];
 var METHODS=["Cash","M-PESA","Bank transfer"];
@@ -463,14 +463,13 @@ function renderDrawer(){
     secs=[
       ["Dashboard",[T(ICON.home,"Overview","overview")]],
       ["Station",[T(ICON.cash,"Shifts","shifts"),T(ICON.plan,"Tanks and deliveries","tanks"),T(ICON.people,"Credit customers","credit"),T(ICON.plan,"Prices and setup","setup")]],
-      ["Workforce",[T(ICON.people,"Workers","workers"),drItem(ICON.plus,"Enroll worker","enroll")]],
-      ["Finance",[T(ICON.cash,"Expenses and salaries","expenses"),T(ICON.file,"Payroll and P9","payroll"),T(ICON.check,"Approvals","approvals",pn),T(ICON.plan,"Budget plan","budget"),T(ICON.chart,"Analytics","analytics")]],
+      ["Finance",[T(ICON.cash,"Expenses","expenses"),T(ICON.check,"Approvals","approvals",pn),T(ICON.plan,"Budget plan","budget"),T(ICON.chart,"Analytics","analytics")]],
       ["Account",[drItem(ICON.user,"My account","account")].concat(isAdmin()?[drItem(ICON.people,"Team members","team")]:[]).concat(isInstalled()?[]:[drItem(ICON.down,"Install app","install")]).concat([drItem(ICON.out,"Sign out","signout")])]
     ];
   }else{
     secs=[
       ["Station",[drItem(ICON.cash,"Shifts","stab",' data-v="shift"',S.stab==="shift"),drItem(ICON.plan,"Tanks","stab",' data-v="tanks"',S.stab==="tanks"),drItem(ICON.people,"Credit customers","stab",' data-v="credit"',S.stab==="credit")]],
-      ["My work",[drItem(ICON.cash,"My expenses","stab",' data-v="exp"',S.stab==="exp"),drItem(ICON.cash,"My payslips","stab",' data-v="pay"',S.stab==="pay")]],
+      ["My work",[drItem(ICON.cash,"My expenses","stab",' data-v="exp"',S.stab==="exp")]],
       ["Account",[drItem(ICON.user,"My account","account")].concat(isInstalled()?[]:[drItem(ICON.down,"Install app","install")]).concat([drItem(ICON.out,"Sign out","signout")])]
     ];
   }
@@ -498,12 +497,12 @@ function vOverview(){
   h+='<section class="hero" aria-label="Month at a glance"><div><h2>'+esc(gr+(fn?", "+fn:""))+' · '+esc(mlabel(mk))+'</h2><div class="big"><small>KES</small>'+nf(spent)+'</div>'+
     '<div class="sub">spent in '+esc(mname)+(hp>0?" of a "+esc(fmt(hp))+" plan, "+(spent>hp?esc(fmt(spent-hp))+" over":esc(fmt(hp-spent))+" left"):"")+(hp>0?"":(isMgr()?' · <button data-act="tab" data-v="budget">Set a budget</button>':""))+"</div>"+
     (hp>0?'<span class="meter" role="img" aria-label="'+hpc+' percent of budget used"><i class="'+(spent>hp?"over":"")+'" style="width:'+Math.min(100,hpc)+'%"></i></span>':"")+"</div>"+
-    '<div class="stats"><div><b>'+act.length+'</b><span>Active workers of '+S.workers.length+" enrolled</span></div><div><b>"+fmt(wage)+"</b><span>Monthly pay of active staff</span></div><div><b>"+me.length+"</b><span>"+(me.length===1?"Expense":"Expenses")+" this month</span></div></div></section>";
+    '<div class="stats"><div><b>'+me.length+"</b><span>"+(me.length===1?"Expense":"Expenses")+" this month</span></div></div></section>";
   var pn0=pendingList();
   if(pn0.length)h+='<div class="list" style="margin-top:14px"><button class="item" data-act="tab" data-v="approvals"><span class="grow"><span class="t1" style="display:block">'+pn0.length+(pn0.length===1?" expense":" expenses")+' waiting for your approval</span><span class="t2" style="display:block">Tap to review</span></span><span class="amt">'+fmt(sum(pn0,function(e){return e.amount}))+"</span></button></div>";
   var ns0=S.subs.filter(function(x){return x.status==="new"});
   if(ns0.length)h+='<div class="list" style="margin-top:14px"><button class="item" data-act="tab" data-v="files"><span class="grow"><span class="t1" style="display:block">'+ns0.length+(ns0.length===1?" new assignment file":" new assignment files")+' from staff</span><span class="t2" style="display:block">Tap to open</span></span><span class="ftype">'+ICON.file.replace("<svg ",'<svg width="20" height="20" ')+"</span></button></div>";
-  if(canAdd())h+='<div class="acts" style="margin-top:14px"><button class="btn pri" data-act="addexp">'+ICON.plus+'Add expense</button><button class="btn pri" data-act="paysal">'+ICON.plus+'Pay salary</button><button class="btn" data-act="enroll">'+ICON.plus+"Enroll worker</button></div>";
+  if(canAdd())h+='<div class="acts" style="margin-top:14px"><button class="btn pri" data-act="addexp">'+ICON.plus+'Add expense</button></div>';
   var cats={};me.forEach(function(e){var c=e.category||"Other";cats[c]=(cats[c]||0)+Number(e.amount||0)});
   var ck=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]});
   h+='<div class="sec"><h3>This month by category</h3>';
