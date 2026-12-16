@@ -351,7 +351,8 @@ var sb=null;
 var S={tab:"overview",q:"",wstatus:"All",emonth:"",ecat:"All",amonth:"",workers:[],expenses:[],allExp:[],subs:[],docs:[],pays:[],set:{employer_pin:"",employer_name:"Petrol Station"},pmonth:"",pyear:"",badge:null,dtype:"All",dstat:"All",dmem:"All",budgets:[],byear:"",stab:"shift",sfilter:"All",smem:"All",roster:[],members:[],me:null,role:"",loaded:{w:false,e:false,s:false},sheet:null,confirm:false,dl:null,authMode:"in",setupDone:null};
 function isMgr(){return S.role==="admin"||S.role==="manager"}
 function isAdmin(){return S.role==="admin"}
-function roleName(r){return r==="admin"?"Admin":r==="manager"?"Manager":"Staff"}
+function roleName(r,sup){return r==="admin"?"Admin":r==="manager"?"Manager":sup?"Supervisor":"Pump attendant"}
+function canOps(){return isMgr()||!!S.sup}
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function today(){return new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}
@@ -383,7 +384,7 @@ var ICON={
 function nz(v){v=(v==null?"":String(v)).trim();return v===""?null:v}
 function wFromRow(r){return {id:r.id,workerNo:r.worker_no,name:r.name,idNo:r.id_no||"",kraPin:r.kra_pin||"",dob:r.dob||"",gender:r.gender||"",phone:r.phone||"",email:r.email||"",address:r.address||"",role:r.role_title||"",site:r.site||"",type:r.emp_type||"Permanent",status:r.status||"Active",startDate:r.start_date||"",pay:Number(r.pay||0),allowance:Number(r.allowance||0),otherDed:Number(r.other_deduction||0),nssfNo:r.nssf_no||"",shifNo:r.shif_no||"",payMethod:r.pay_method||"",payAccount:r.pay_account||"",ecName:r.ec_name||"",ecRel:r.ec_rel||"",ecPhone:r.ec_phone||"",notes:r.notes||"",photoPath:r.photo_path||"",createdAt:r.created_at}}
 function wToRow(o){return {name:o.name,id_no:nz(o.idNo),kra_pin:nz(o.kraPin),dob:nz(o.dob),gender:nz(o.gender),phone:nz(o.phone),email:nz(o.email),address:nz(o.address),role_title:nz(o.role),site:nz(o.site),emp_type:o.type||"Permanent",status:o.status||"Active",start_date:nz(o.startDate),pay:Number(o.pay||0),allowance:Number(o.allowance||0),other_deduction:Number(o.otherDed||0),nssf_no:nz(o.nssfNo),shif_no:nz(o.shifNo),pay_method:nz(o.payMethod),pay_account:nz(o.payAccount),ec_name:nz(o.ecName),ec_rel:nz(o.ecRel),ec_phone:nz(o.ecPhone),notes:nz(o.notes)}}
-function mFromRow(r){return {id:r.user_id,name:r.full_name,email:r.email||"",role:r.role,active:r.active}}
+function mFromRow(r){return {id:r.user_id,name:r.full_name,email:r.email||"",role:r.role,active:r.active,sup:!!r.is_supervisor}}
 function nameOf(id){if(!id)return "";var w=byId(S.workers,id)||byId(S.roster,id);return w?w.name:""}
 function memberName(id){if(S.me&&id===S.me.id)return S.me.name;var m=byId(S.members,id);return m?m.name:"Staff member"}
 function eFromRow(r){return {id:r.id,date:r.expense_date,amount:Number(r.amount),category:r.category,description:r.description||"",workerId:r.worker_id||"",workerName:nameOf(r.worker_id),method:r.method||"",ref:r.ref||"",status:r.status,submittedBy:r.submitted_by,decisionNote:r.decision_note||"",decidedAt:r.decided_at||"",createdAt:r.created_at}}
@@ -455,20 +456,20 @@ function renderDrawer(){
     d.innerHTML='<div class="dveil" data-act="dveil"></div><aside class="dpanel" role="dialog" aria-modal="true" aria-label="Menu"><div class="dhead" id="dhead"><div><b>Petrol Station</b><span id="dwho"></span></div></div><nav id="dnav" aria-label="Sections"></nav></aside>';
     var lg=document.querySelector(".brand .logo");if(lg){var im=lg.cloneNode(false);im.alt="";document.getElementById("dhead").insertBefore(im,document.getElementById("dhead").firstChild)}
   }
-  document.getElementById("dwho").textContent=S.me.name+" · "+roleName(S.role);
+  document.getElementById("dwho").textContent=S.me.name+" · "+roleName(S.role,S.sup);
   var secs;
   if(isMgr()){
     var pn=pendingList().length,nNew=S.subs.filter(function(x){return x.status==="new"}).length;
     var T=function(ic,label,v,badge){return drItem(ic,label,"tab",' data-v="'+v+'"',S.tab===v,badge)};
     secs=[
       ["Dashboard",[T(ICON.home,"Overview","overview")]],
-      ["Station",[T(ICON.cash,"Shifts","shifts"),T(ICON.plan,"Tanks and deliveries","tanks"),T(ICON.people,"Credit customers","credit"),T(ICON.plan,"Prices and setup","setup")]],
+      ["Station",[T(ICON.cash,"Shifts","shifts"),T(ICON.plan,"Tanks and deliveries","tanks"),T(ICON.people,"Credit customers","credit"),T(ICON.file,"Supervisor reports","reports",unseenReports().length),T(ICON.plan,"Prices and setup","setup")]],
       ["Finance",[T(ICON.cash,"Expenses","expenses"),T(ICON.check,"Approvals","approvals",pn),T(ICON.plan,"Budget plan","budget"),T(ICON.chart,"Analytics","analytics")]],
       ["Account",[drItem(ICON.user,"My account","account")].concat(isAdmin()?[drItem(ICON.people,"Team members","team")]:[]).concat(isInstalled()?[]:[drItem(ICON.down,"Install app","install")]).concat([drItem(ICON.out,"Sign out","signout")])]
     ];
   }else{
     secs=[
-      ["Station",[drItem(ICON.cash,"Shifts","stab",' data-v="shift"',S.stab==="shift"),drItem(ICON.plan,"Tanks","stab",' data-v="tanks"',S.stab==="tanks"),drItem(ICON.people,"Credit customers","stab",' data-v="credit"',S.stab==="credit")]],
+      ["Station",S.sup?[drItem(ICON.cash,"Shifts","stab",' data-v="shift"',S.stab==="shift"),drItem(ICON.plan,"Tanks and deliveries","stab",' data-v="tanks"',S.stab==="tanks"),drItem(ICON.people,"Credit customers","stab",' data-v="credit"',S.stab==="credit"),drItem(ICON.file,"Report to manager","stab",' data-v="report"',S.stab==="report")]:[drItem(ICON.cash,"My sales shifts","stab",' data-v="shift"',S.stab==="shift")]],
       ["My work",[drItem(ICON.cash,"My expenses","stab",' data-v="exp"',S.stab==="exp")]],
       ["Account",[drItem(ICON.user,"My account","account")].concat(isInstalled()?[]:[drItem(ICON.down,"Install app","install")]).concat([drItem(ICON.out,"Sign out","signout")])]
     ];
@@ -500,6 +501,8 @@ function vOverview(){
     '<div class="stats"><div><b>'+me.length+"</b><span>"+(me.length===1?"Expense":"Expenses")+" this month</span></div></div></section>";
   var pn0=pendingList();
   if(pn0.length)h+='<div class="list" style="margin-top:14px"><button class="item" data-act="tab" data-v="approvals"><span class="grow"><span class="t1" style="display:block">'+pn0.length+(pn0.length===1?" expense":" expenses")+' waiting for your approval</span><span class="t2" style="display:block">Tap to review</span></span><span class="amt">'+fmt(sum(pn0,function(e){return e.amount}))+"</span></button></div>";
+  var ur=unseenReports();
+  if(ur.length)h+='<div class="list" style="margin-top:14px"><button class="item" data-act="tab" data-v="reports"><span class="grow"><span class="t1" style="display:block">'+ur.length+(ur.length===1?" new supervisor report":" new supervisor reports")+'</span><span class="t2" style="display:block">Tap to read</span></span><span class="amt">'+fmt(sum(ur,function(r){return r.sales}))+"</span></button></div>";
   var ns0=S.subs.filter(function(x){return x.status==="new"});
   if(ns0.length)h+='<div class="list" style="margin-top:14px"><button class="item" data-act="tab" data-v="files"><span class="grow"><span class="t1" style="display:block">'+ns0.length+(ns0.length===1?" new assignment file":" new assignment files")+' from staff</span><span class="t2" style="display:block">Tap to open</span></span><span class="ftype">'+ICON.file.replace("<svg ",'<svg width="20" height="20" ')+"</span></button></div>";
   if(canAdd())h+='<div class="acts" style="margin-top:14px"><button class="btn pri" data-act="addexp">'+ICON.plus+'Add expense</button></div>';
@@ -645,7 +648,7 @@ function vApprovals(){
   if(dec.length)h+='<div class="sec"><h3>Recently decided</h3><div class="list">'+dec.map(function(e){return '<button class="item" data-act="viewe" data-id="'+esc(e.id)+'"><span class="grow"><span class="t1" style="display:block">'+esc(e.description||e.category)+'</span><span class="t2" style="display:block">'+esc(memberName(e.submittedBy)+" · "+fdate(e.date))+'</span></span><span><span class="amt" style="display:block">'+fmt(e.amount)+'</span><span class="pill '+(e.status==="approved"?"ok":"bad")+'" style="display:block;margin-top:4px;text-align:center">'+(e.status==="approved"?"Approved":"Rejected")+"</span></span></button>"}).join("")+"</div></div>";
   return h;
 }
-function vStaff(){return S.stab==="shift"?vShifts():S.stab==="tanks"?vTanks():S.stab==="credit"?vCredit():S.stab==="pay"?vPayslips():vStaff0()}
+function vStaff(){return S.stab==="shift"?vShifts():S.sup&&S.stab==="tanks"?vTanks():S.sup&&S.stab==="credit"?vCredit():S.sup&&S.stab==="report"?vReports():S.stab==="pay"?vPayslips():vStaff0()}
 function vStaff0(){
   var mine=S.allExp.slice().sort(byDateDesc);
   var pend=mine.filter(function(e){return e.status==="pending"});
@@ -675,7 +678,7 @@ function vStaff0(){
 function render(){
   var m=document.getElementById("main");
   var f=document.activeElement,keep=f&&f.id==="q"?f.selectionStart:null;
-  m.innerHTML=!isMgr()?vStaff():S.tab==="shifts"?vShifts():S.tab==="tanks"?vTanks():S.tab==="credit"?vCredit():S.tab==="setup"?vSetup():S.tab==="workers"?vWorkers():S.tab==="expenses"?vExpenses():S.tab==="approvals"?vApprovals():S.tab==="payroll"?vPayroll():S.tab==="files"?vFiles():S.tab==="badges"?vBadges():S.tab==="docs"?vDocsMgr():S.tab==="budget"?vBudget():S.tab==="analytics"?vAnalytics():vShopCard()+vOverview();
+  m.innerHTML=!isMgr()?vStaff():S.tab==="shifts"?vShifts():S.tab==="tanks"?vTanks():S.tab==="credit"?vCredit():S.tab==="setup"?vSetup():S.tab==="reports"?vReports():S.tab==="workers"?vWorkers():S.tab==="expenses"?vExpenses():S.tab==="approvals"?vApprovals():S.tab==="payroll"?vPayroll():S.tab==="files"?vFiles():S.tab==="badges"?vBadges():S.tab==="docs"?vDocsMgr():S.tab==="budget"?vBudget():S.tab==="analytics"?vAnalytics():vShopCard()+vOverview();
   renderNav();renderTop();
   if(keep!==null){var q=document.getElementById("q");if(q){q.focus();try{q.setSelectionRange(keep,keep)}catch(e){}}}
 }
@@ -824,7 +827,7 @@ function openReject(id){
 
 /* ---------- account and team ---------- */
 function openAccount(){
-  var h=kv([["Name",S.me.name],["Email",S.me.email],["Role",roleName(S.role)]]);
+  var h=kv([["Name",S.me.name],["Email",S.me.email],["Role",roleName(S.role,S.sup)]]);
   h+='<form id="pwform" novalidate><fieldset><legend>Change password</legend><div class="fld"><label for="f_npw">New password (8 or more characters)</label><input class="input" id="f_npw" name="npw" type="password" autocomplete="new-password"></div><button class="btn" type="submit">Change password</button></fieldset></form>';
   h+='<div class="acts">'+(isAdmin()?'<button class="btn" data-act="team">'+ICON.people+"Team members</button>":"")+'<button class="btn bad" data-act="signout">Sign out</button></div>';
   openSheet("Account",h);
@@ -832,14 +835,16 @@ function openAccount(){
 function openTeam(){
   var h='<button class="btn pri" data-act="addmem">'+ICON.plus+"Add team member</button>";
   h+='<div class="list">'+S.members.map(function(m){
-    return '<button class="item" data-act="member" data-id="'+esc(m.id)+'"><span class="av">'+esc(initials(m.name))+'</span><span class="grow"><span class="t1" style="display:block">'+esc(m.name)+(S.me&&m.id===S.me.id?" (you)":"")+'</span><span class="t2" style="display:block">'+esc(m.email)+'</span></span><span class="pill '+(m.active?(m.role==="admin"?"ok":m.role==="manager"?"warn":"mute"):"bad")+'">'+(m.active?roleName(m.role):"Inactive")+"</span></button>";
+    return '<button class="item" data-act="member" data-id="'+esc(m.id)+'"><span class="av">'+esc(initials(m.name))+'</span><span class="grow"><span class="t1" style="display:block">'+esc(m.name)+(S.me&&m.id===S.me.id?" (you)":"")+'</span><span class="t2" style="display:block">'+esc(m.email)+'</span></span><span class="pill '+(m.active?(m.role==="admin"?"ok":m.role==="manager"?"warn":"mute"):"bad")+'">'+(m.active?roleName(m.role,m.sup):"Inactive")+"</span></button>";
   }).join("")+"</div>";
-  h+='<p class="note">Admins can do everything. Managers enroll workers, record and approve expenses and see reports. Staff submit their own expenses and assignment files (PDF or JSON) for managers to review.</p>';
+  h+='<p class="note">Pump attendants open and close their own shifts and report their sales. Supervisors see all shifts, receive fuel, take credit payments and send reports to the manager. Managers see everything and approve expenses. Admins also set up stations, tanks and team members.</p>';
   openSheet("Team members",h);
 }
+function roleOpts(cur){return [["staff","Pump attendant"],["supervisor","Supervisor"],["manager","Manager"],["admin","Admin"]].map(function(r){return '<option value="'+r[0]+'"'+(r[0]===cur?" selected":"")+">"+r[1]+"</option>"}).join("")}
+function roleSel(name,cur){return '<div class="fld"><label for="f_'+name+'">Role</label><select class="select" id="f_'+name+'" name="'+name+'">'+roleOpts(cur)+"</select></div>"}
 function genPw(){var c="abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789",a=new Uint32Array(10),s="";crypto.getRandomValues(a);for(var i=0;i<a.length;i++)s+=c[a[i]%c.length];return s}
 function openAddMember(){
-  var h='<form id="addmem" novalidate><fieldset>'+fld("Full name","fn","text","",{req:1})+fld("Email","em","email","",{req:1,auto:"off"})+sel("Role","role",["staff","manager","admin"],"staff")+
+  var h='<form id="addmem" novalidate><fieldset>'+fld("Full name","fn","text","",{req:1})+fld("Email","em","email","",{req:1,auto:"off"})+roleSel("role","staff")+
     '<div class="fld"><label for="f_pw">Temporary password</label><div style="display:flex;gap:8px"><input class="input" id="f_pw" name="pw" type="text" autocomplete="off" value="'+esc(genPw())+'"><button class="btn" type="button" data-act="genpw">New</button></div></div></fieldset>'+
     '<p class="note">Give them the email and this password. They can change it after signing in.</p><div class="acts"><button class="btn pri" type="submit">Create account</button><button class="btn" type="button" data-act="team">Cancel</button></div></form>';
   openSheet("Add team member",h);
@@ -847,9 +852,9 @@ function openAddMember(){
 function openMember(id){
   var m=byId(S.members,id);if(!m)return;
   var self=S.me&&m.id===S.me.id;
-  var h=kv([["Name",m.name],["Email",m.email],["Role",roleName(m.role)],["Status",m.active?"Active":"Inactive"]]);
+  var h=kv([["Name",m.name],["Email",m.email],["Role",roleName(m.role,m.sup)],["Status",m.active?"Active":"Inactive"]]);
   if(!self){
-    h+='<form id="rolform" data-id="'+esc(m.id)+'" novalidate><fieldset><legend>Role</legend><div class="fld"><label for="f_role" class="sr" style="position:absolute;left:-9999px">Role</label><select class="select" id="f_role" name="role">'+["staff","manager","admin"].map(function(r){return '<option value="'+r+'"'+(r===m.role?" selected":"")+">"+roleName(r)+"</option>"}).join("")+'</select></div><button class="btn" type="submit">Save role</button></fieldset></form>';
+    h+='<form id="rolform" data-id="'+esc(m.id)+'" novalidate><fieldset><legend>Role</legend><div class="fld"><label for="f_role" class="sr" style="position:absolute;left:-9999px">Role</label><select class="select" id="f_role" name="role">'+roleOpts(m.role==="staff"&&m.sup?"supervisor":m.role)+'</select></div><button class="btn" type="submit">Save role</button></fieldset></form>';
     h+='<div class="acts"><button class="btn '+(m.active?"bad":"pri")+'" data-act="toggleactive" data-id="'+esc(m.id)+'">'+(m.active?"Deactivate (blocks sign-in)":"Activate")+"</button></div>";
   }
   h+='<form id="resetform" data-id="'+esc(m.id)+'" novalidate><fieldset><legend>Reset password</legend><div class="fld"><label for="f_rpw">New password</label><div style="display:flex;gap:8px"><input class="input" id="f_rpw" name="pw" type="text" autocomplete="off" value="'+esc(genPw())+'"><button class="btn" type="button" data-act="genrpw">New</button></div></div><button class="btn" type="submit">Set this password</button></fieldset></form>';
@@ -899,6 +904,7 @@ async function boot(){
   if(m.error||!m.data||!m.data.active){S.noAccessEmail=u.data.user.email;showAuth("noaccess");return}
   S.me={id:u.data.user.id,name:m.data.full_name,email:m.data.email||u.data.user.email};
   S.role=m.data.role;
+  try{var lv=await sb.rpc("fp_level");S.sup=lv.data==="supervisor"}catch(e){S.sup=false}
   S.tab=isMgr()?"overview":"staff";
   S.loaded={w:false,e:false};S.emonth=thisMonth();S.amonth="";
   document.getElementById("auth").hidden=true;document.getElementById("app").hidden=false;
@@ -1997,12 +2003,13 @@ document.addEventListener("submit",async function(ev){
   }
   else if(f.id==="addmem"){
     var m=formData(f);btn.disabled=true;
-    var r3=await callFn({action:"create_user",full_name:m.fn,email:m.em,role:m.role,password:m.pw});
+    var r3=await callFn({action:"create_user",full_name:m.fn,email:m.em,role:m.role==="supervisor"?"staff":m.role,password:m.pw});
     if(r3.error){toast(r3.error);btn.disabled=false;return}
+    if(m.role==="supervisor"&&r3.user_id){var rs3=await sb.rpc("fp_set_supervisor",{p_user:r3.user_id,p_on:true});if(rs3.error)toast("Account made, but could not mark as supervisor.")}
     await loadAll();render();showCreds(m.fn,m.em.trim().toLowerCase(),m.pw,"Account created");
   }
   else if(f.id==="rolform"){
-    btn.disabled=true;var id2=f.dataset.id;var r4=await sb.from("hk_members").update({role:formData(f).role}).eq("user_id",id2);btn.disabled=false;
+    btn.disabled=true;var id2=f.dataset.id;var rv=formData(f).role,r4=await sb.from("hk_members").update({role:rv==="supervisor"?"staff":rv}).eq("user_id",id2);if(!r4.error){var rs4=await sb.rpc("fp_set_supervisor",{p_user:id2,p_on:rv==="supervisor"});if(rs4.error)r4=rs4}btn.disabled=false;
     if(r4.error){toast(dbErr(r4.error));return}
     toast("Role saved.");await loadAll();render();openMember(id2);
   }
@@ -2041,13 +2048,13 @@ document.addEventListener("keydown",function(ev){if(ev.key==="Escape"){var dr=do
 
 /* ---------- Petrol station: shifts, tanks, credit ---------- */
 var BRANCHES=[];
-var PS={stations:[],fuels:[],tanks:[],pumps:[],shifts:[],readings:[],log:[],customers:[],credit:[]};
+var PS={reports:[],stations:[],fuels:[],tanks:[],pumps:[],shifts:[],readings:[],log:[],customers:[],credit:[]};
 async function loadShop(){
   var r=await Promise.all([sb.from("fp_stations").select("*").order("id"),sb.from("fp_fuels").select("*").order("id"),sb.from("fp_tanks").select("*").order("id"),sb.from("fp_pumps").select("*").order("id"),
     sb.from("fp_shifts").select("*").order("opened_at",{ascending:false}).limit(120),sb.from("fp_tank_log").select("*").order("at",{ascending:false}).limit(300),
-    sb.from("fp_customers").select("*").order("name"),sb.from("fp_credit").select("*").order("at",{ascending:false}).limit(5000)]);
+    sb.from("fp_customers").select("*").order("name"),sb.from("fp_credit").select("*").order("at",{ascending:false}).limit(5000),sb.from("fp_reports").select("*").order("at",{ascending:false}).limit(100)]);
   for(var i=0;i<r.length;i++)if(r[i].error){console.error(r[i].error);toast("Could not load station data. Check your connection.");return}
-  PS.stations=r[0].data;PS.fuels=r[1].data;PS.tanks=r[2].data;PS.pumps=r[3].data;PS.shifts=r[4].data;PS.log=r[5].data;PS.customers=r[6].data;PS.credit=r[7].data;
+  PS.stations=r[0].data;PS.fuels=r[1].data;PS.tanks=r[2].data;PS.pumps=r[3].data;PS.shifts=r[4].data;PS.log=r[5].data;PS.customers=r[6].data;PS.credit=r[7].data;PS.reports=r[8].data;
   BRANCHES=PS.stations.map(function(s){return s.name});
   var open=PS.shifts.filter(function(s){return s.status==="open"}).map(function(s){return s.id});
   PS.readings=[];
@@ -2080,10 +2087,10 @@ function shiftRow(s){
   return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc(stName(s.station_id)+" · "+s.kind+" · "+fday(s.day))+'</span><span class="t2" style="display:block">'+esc(litres(s.litres)+" · "+fmt(s.sales)+" sold · cash "+fmt(s.cash_counted)+" · "+memberName(s.closed_by))+"</span></span>"+varPill(s.variance)+"</div>";
 }
 function vShifts(){
-  var h='<div class="row-h"><h2>Shifts</h2>'+(isMgr()?'<button class="btn sm" data-act="p_csv">Export CSV</button>':"")+"</div>";
+  var h='<div class="row-h"><h2>'+(canOps()?"Shifts":"My sales shifts")+'</h2>'+(isMgr()?'<button class="btn sm" data-act="p_csv">Export CSV</button>':"")+"</div>";
   if(!PS.stations.length)return h+'<div class="sec" style="margin-top:14px">'+noSetup()+"</div>";
   h+='<div class="sec" style="margin-top:14px">'+PS.stations.map(function(st){
-    var o=openShift(st.id),canClose=o&&(isMgr()||o.opened_by===S.me.id);
+    var o=openShift(st.id),canClose=o&&(canOps()||o.opened_by===S.me.id);
     var cr=o?sum(PS.credit.filter(function(c){return c.shift_id===o.id}),function(c){return c.amount}):0;
     return '<div class="fig" style="margin-bottom:10px"><small>'+esc(st.name)+"</small><strong>"+(o?o.kind+" shift open":"No shift open")+"</strong><em>"+(o?"Since "+new Date(o.opened_at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+" · opened by "+esc(memberName(o.opened_by))+(cr?" · credit "+fmt(cr):""):"Start a shift to record pump readings")+"</em>"+
       '<div class="acts" style="margin-top:10px">'+(o?(canClose?'<button class="btn pri sm" data-act="p_close" data-id="'+esc(o.id)+'">Close shift</button>':"")+'<button class="btn sm" data-act="p_csale" data-id="'+esc(o.id)+'">Credit sale</button>':'<button class="btn pri sm" data-act="p_open" data-id="'+st.id+'">Open shift</button>')+"</div></div>";
@@ -2096,7 +2103,7 @@ function vShifts(){
 function vTanks(){
   var h='<div class="row-h"><h2>Tanks and deliveries</h2></div>';
   if(!PS.tanks.length)return h+'<div class="sec" style="margin-top:14px">'+noSetup()+"</div>";
-  if(isMgr())h+='<div class="acts" style="margin-top:12px"><button class="btn pri" data-act="p_receive">'+ICON.plus+'Delivery</button><button class="btn" data-act="p_dip">Dip reading</button></div>';
+  if(canOps())h+='<div class="acts" style="margin-top:12px"><button class="btn pri" data-act="p_receive">'+ICON.plus+'Delivery</button><button class="btn" data-act="p_dip">Dip reading</button></div>';
   h+='<div class="sec" style="margin-top:14px"><div class="bars">'+PS.tanks.map(function(t){
     var pc=Math.max(0,Math.min(100,num(t.litres)/num(t.capacity)*100)),f=byId2(PS.fuels,t.fuel_id),low=f&&num(t.litres)<=num(f.low_at);
     return '<div class="bar"><span class="t1">'+esc(t.name+" · "+stName(t.station_id))+'</span><span class="amt">'+litres(t.litres)+'</span><span class="t2" style="grid-column:1/-1;white-space:normal">'+esc(fuelOf(t.fuel_id))+" · "+Math.round(pc)+"% of "+litres(t.capacity)+(low?" · low":"")+'</span><span class="track"><span class="fill" style="width:'+pc+"%"+(low?";background:var(--bad)":"")+'"></span></span></div>';
@@ -2112,11 +2119,20 @@ function vCredit(){
   var owed=sum(cs,function(c){return Math.max(0,custBal(c.id))});
   h+='<div class="sec" style="margin-top:14px"><div class="sum"><strong>'+fmt(owed)+"</strong><span>owed, "+cs.filter(function(c){return custBal(c.id)>0}).length+" with a balance</span></div>";
   h+=cs.length?'<div class="list">'+cs.map(function(c){var b=custBal(c.id);
-    return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc(c.name)+'</span><span class="t2" style="display:block">'+esc((c.phone||"No phone")+" · limit "+fmt(c.credit_limit))+'</span></span><span class="amt">'+fmt(b)+"</span>"+(isMgr()&&b>0?'<button class="btn sm" data-act="p_pay" data-id="'+esc(c.id)+'">Payment</button>':"")+"</div>"}).join("")+"</div>":'<div class="empty"><b>No credit customers</b><span>Add companies or people who buy fuel on account.</span></div>';
+    return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc(c.name)+'</span><span class="t2" style="display:block">'+esc((c.phone||"No phone")+" · limit "+fmt(c.credit_limit))+'</span></span><span class="amt">'+fmt(b)+"</span>"+(canOps()&&b>0?'<button class="btn sm" data-act="p_pay" data-id="'+esc(c.id)+'">Payment</button>':"")+"</div>"}).join("")+"</div>":'<div class="empty"><b>No credit customers</b><span>Add companies or people who buy fuel on account.</span></div>';
   var rows=PS.credit.slice(0,30);
   if(rows.length)h+='<div class="sec"><h3>Latest entries</h3><div class="list">'+rows.map(function(c){var cu=byId2(PS.customers,c.customer_id);
-    return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc((cu?cu.name:"Customer")+" · "+(c.kind==="sale"?litres(c.litres)+" "+fuelOf(c.fuel_id):"Payment "+(c.method||"")))+'</span><span class="t2" style="display:block">'+esc(fdate(localDay(c.at))+" · "+memberName(c.by_user))+'</span></span><span class="amt">'+(c.kind==="sale"?"":"−")+fmt(c.amount)+"</span>"+(c.kind==="sale"&&openShiftById(c.shift_id)&&isMgr()||c.kind==="payment"&&isMgr()?'<button class="btn sm bad" data-act="p_void" data-id="'+esc(c.id)+'">Remove</button>':"")+"</div>"}).join("")+"</div></div>";
+    return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc((cu?cu.name:"Customer")+" · "+(c.kind==="sale"?litres(c.litres)+" "+fuelOf(c.fuel_id):"Payment "+(c.method||"")))+'</span><span class="t2" style="display:block">'+esc(fdate(localDay(c.at))+" · "+memberName(c.by_user))+'</span></span><span class="amt">'+(c.kind==="sale"?"":"−")+fmt(c.amount)+"</span>"+(c.kind==="sale"&&openShiftById(c.shift_id)&&canOps()||c.kind==="payment"&&canOps()?'<button class="btn sm bad" data-act="p_void" data-id="'+esc(c.id)+'">Remove</button>':"")+"</div>"}).join("")+"</div></div>";
   return h+"</div>";
+}
+function unseenReports(){return isMgr()?PS.reports.filter(function(r){return !r.seen_at}):[]}
+function vReports(){
+  var h='<div class="row-h"><h2>'+(isMgr()?"Supervisor reports":"Report to manager")+"</h2>"+(canOps()?'<button class="btn pri sm" data-act="p_report">'+ICON.plus+"New report</button>":"")+"</div>";
+  var rows=PS.reports;
+  h+='<div class="sec" style="margin-top:14px">'+(rows.length?'<div class="list">'+rows.map(function(r){
+    return '<div class="fig" style="margin-bottom:10px"><small>'+esc(stName(r.station_id)+" · "+fday(r.day)+" · "+memberName(r.by_user))+"</small><strong>"+fmt(r.sales)+" sold</strong><em>"+esc(litres(r.litres)+" · "+r.shifts+(r.shifts===1?" shift":" shifts")+(r.cash_banked!=null?" · banked "+fmt(r.cash_banked):""))+"</em> "+varPill(r.variance)+'<p class="note" style="white-space:pre-wrap;margin:8px 0 0">'+esc(r.body)+"</p>"+
+      (isMgr()&&!r.seen_at?'<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="p_seen" data-id="'+esc(r.id)+'">Mark as read</button></div>':(r.seen_at?'<p class="note" style="margin:8px 0 0">Read by '+esc(memberName(r.seen_by))+"</p>":""))+"</div>"}).join("")+"</div>":'<div class="empty"><b>No reports yet</b><span>'+(canOps()&&!isMgr()?"At the end of the day, send the manager a short report with the day\u2019s totals.":"Supervisors send a report here at the end of each day.")+"</span></div>")+"</div>";
+  return h;
 }
 function openShiftById(id){var s=byId2(PS.shifts,id);return s&&s.status==="open"}
 function vSetup(){
@@ -2151,11 +2167,13 @@ document.addEventListener("click",async function(ev){
   var t=ev.target.closest("[data-act]");if(!t)return;var a=t.dataset.act;
   if(a.indexOf("p_")!==0)return;var id=t.dataset.id;
   if(a==="p_csv"){exportCsv("shifts-"+today()+".csv",["Day","Station","Shift","Litres","Sales (KES)","M-PESA","Card","Credit","Cash expected","Cash counted","Difference","Closed by","Note"],PS.shifts.filter(function(s){return s.status==="closed"}).map(function(s){return [s.day,stName(s.station_id),s.kind,s.litres,s.sales,s.mpesa,s.card,s.credit,s.cash_expected,s.cash_counted,s.variance,memberName(s.closed_by),s.note]}));return}
+  if(a==="p_report"){if(!PS.stations.length){toast("No stations yet.");return}return pForm("Report to manager","report",pSel("Station","station",PS.stations,function(s){return s.name})+pInp("Day","day","date",'value="'+today()+'" max="'+today()+'" required')+'<div class="field"><label>Report</label><textarea class="textarea" name="body" required maxlength="2000" rows="5" placeholder="How the day went, problems, money banked, anything the manager should know"></textarea></div>'+pInp("Cash banked (KES, optional)","banked","number",'min="0" step="1" inputmode="decimal"')+'<p class="note">Litres, sales and cash differences are added automatically from the closed shifts of that day.</p>',"Send report")}
+  if(a==="p_seen"){var rs=await sb.rpc("fp_mark_seen",{p_id:id});if(rs.error){toast(rs.error.message);return}await loadShop();render();return}
   if(a==="p_open"){var st=byId2(PS.stations,id);return pForm("Open shift at "+(st?st.name:""),"open",'<div class="field"><label>Shift</label><select class="select" name="kind"><option>Day</option><option>Night</option></select></div><p class="note">Pump meters and today’s fuel prices are recorded when you open.</p>',"Open shift",id)}
   if(a==="p_close")return closeForm(id);
   if(a==="p_reopen")return pForm("Reopen shift","reopen",'<p class="note">This undoes the closing: litres go back into the tanks and the pump meters go back. Only do this to correct a mistake.</p>',"Reopen",id);
   if(a==="p_csale"){var cs=PS.customers.filter(function(c){return c.active!==false});if(!cs.length){toast("Add a credit customer first.");return}
-    return pForm("Credit sale","csale",pSel("Customer","cust",cs,function(c){return c.name+" (owes "+fmt(custBal(c.id))+")"})+pSel("Fuel","fuel",PS.fuels,function(f){return f.name+" "+fmt(f.price)+"/L"})+pInp("Litres","litres","number",'required min="0.01" step="0.01" inputmode="decimal"'),"Save",id)}
+    return pForm("Credit sale","csale",pSel("Customer","cust",cs,function(c){return canOps()?c.name+" (owes "+fmt(custBal(c.id))+")":c.name})+pSel("Fuel","fuel",PS.fuels,function(f){return f.name+" "+fmt(f.price)+"/L"})+pInp("Litres","litres","number",'required min="0.01" step="0.01" inputmode="decimal"'),"Save",id)}
   if(a==="p_receive"){return pForm("Receive delivery","receive",pSel("Tank","tank",PS.tanks,tankLabel)+pInp("Litres delivered","litres","number",'required min="1" step="0.1" inputmode="decimal"')+pInp("Cost per litre (KES)","cost","number",'required min="0" step="0.01" inputmode="decimal"')+pInp("Supplier","supplier","text",'maxlength="80"')+pInp("Delivery note number","ref","text",'maxlength="40"')+pInp("Date","day","date",'value="'+today()+'" required'),"Save delivery")}
   if(a==="p_dip")return pForm("Dip reading","dip",pSel("Tank","tank",PS.tanks,function(x){return tankLabel(x)+" · system "+litres(x.litres)})+pInp("Litres measured in the tank","measured","number",'required min="0" step="0.1" inputmode="decimal"')+'<p class="note">The system stock is corrected to your measurement. Close the open shift at that station first.</p>',"Save reading");
   if(a==="p_cust")return pForm("New credit customer","cust",pInp("Name","name","text",'required maxlength="80"')+pInp("Phone","phone","tel","")+pInp("Credit limit (KES)","limit","number",'required min="0" step="1" inputmode="decimal"'),"Save");
@@ -2181,6 +2199,7 @@ document.addEventListener("submit",async function(ev){
   else if(k==="receive")R=await sb.rpc("fp_receive",{p_tank:Number(o.tank),p_litres:Number(o.litres),p_cost:Number(o.cost),p_supplier:o.supplier||null,p_ref:o.ref||null,p_day:o.day||null});
   else if(k==="dip")R=await sb.rpc("fp_dip",{p_tank:Number(o.tank),p_measured:Number(o.measured)});
   else if(k==="pay")R=await sb.rpc("fp_credit_payment",{p_customer:id,p_amount:Number(o.amount),p_method:o.method});
+  else if(k==="report")R=await sb.rpc("fp_submit_report",{p_station:Number(o.station),p_day:o.day,p_body:o.body,p_banked:o.banked?Number(o.banked):null});
   else if(k==="void")R=await sb.rpc("fp_void_credit",{p_id:id});
   else if(k==="meter")R=await sb.rpc("fp_set_meter",{p_pump:Number(id),p_meter:Number(o.meter)});
   else if(k==="cust")R=await sb.from("fp_customers").insert({name:o.name,phone:o.phone||null,credit_limit:Number(o.limit)});
@@ -2191,7 +2210,7 @@ document.addEventListener("submit",async function(ev){
   else if(k==="rename_station")R=await sb.from("fp_stations").update({name:o.name}).eq("id",Number(id));
   else if(k==="rename_tank")R=await sb.from("fp_tanks").update({name:o.name,capacity:Number(o.cap)}).eq("id",Number(id));
   if(!R||R.error){fail(R||{error:{}});return}
-  closeSheet();await loadShop();render();toast(k==="close"?"Shift closed.":k==="open"?"Shift open.":"Saved.");
+  closeSheet();await loadShop();render();toast(k==="close"?"Shift closed.":k==="open"?"Shift open.":k==="report"?"Report sent to the manager.":"Saved.");
 });
 
 /* ---------- start ---------- */
