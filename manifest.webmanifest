@@ -1,12 +1,12 @@
 {
- "name": "Sidra Thobes Management System",
- "short_name": "Sidra Thobes",
- "description": "Stock, sales and staff for Sidra Thobes.",
+ "name": "Petrol Station Management System",
+ "short_name": "Petrol Station",
+ "description": "Shifts, fuel stock and staff for your petrol stations.",
  "start_url": "/",
  "scope": "/",
  "display": "standalone",
  "background_color": "#F5F6F3",
- "theme_color": "#6E1F35",
+ "theme_color": "#0B5D57",
  "icons": [
   {
    "src": "/icons/icon-192.png",
