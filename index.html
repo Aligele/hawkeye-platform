@@ -464,7 +464,7 @@ function renderDrawer(){
     secs=[
       ["Dashboard",[T(ICON.home,"Overview","overview")]],
       ["Station",[T(ICON.cash,"Shifts","shifts"),T(ICON.plan,"Tanks and deliveries","tanks"),T(ICON.chart,"Stock reconciliation","recon"),T(ICON.people,"Credit customers","credit"),T(ICON.file,"Supervisor reports","reports",unseenReports().length),T(ICON.check,"Activity log","activity"),T(ICON.plan,"Prices and setup","setup"),T(ICON.file,"Duties and routine","duties")]],
-      ["Finance",[T(ICON.cash,"Expenses","expenses"),T(ICON.check,"Approvals","approvals",pn),T(ICON.plan,"Budget plan","budget"),T(ICON.chart,"Analytics","analytics")]],
+      ["Accounts",[T(ICON.chart,"Profit and loss","pnl"),T(ICON.cash,"Daily cash and banking","cashbook"),T(ICON.people,"Debtors and suppliers","ledgers"),T(ICON.plan,"Fuel margin and VAT","margin"),T(ICON.cash,"Expenses","expenses"),T(ICON.check,"Approvals","approvals",pn)]],
       ["Account",[drItem(ICON.user,"My account","account")].concat(isAdmin()?[drItem(ICON.people,"Team members","team")]:[]).concat(isInstalled()?[]:[drItem(ICON.down,"Install app","install")]).concat([drItem(ICON.out,"Sign out","signout")])]
     ];
   }else{
@@ -679,7 +679,7 @@ function vStaff0(){
 function render(){
   var m=document.getElementById("main");
   var f=document.activeElement,keep=f&&f.id==="q"?f.selectionStart:null;
-  m.innerHTML=!isMgr()?vStaff():S.tab==="shifts"?vShifts():S.tab==="tanks"?vTanks():S.tab==="recon"?vRecon():S.tab==="credit"?vCredit():S.tab==="setup"?vSetup():S.tab==="reports"?vReports():S.tab==="activity"?vActivity():S.tab==="duties"?vDuties():S.tab==="workers"?vWorkers():S.tab==="expenses"?vExpenses():S.tab==="approvals"?vApprovals():S.tab==="payroll"?vPayroll():S.tab==="files"?vFiles():S.tab==="badges"?vBadges():S.tab==="docs"?vDocsMgr():S.tab==="budget"?vBudget():S.tab==="analytics"?vAnalytics():vShopCard()+vOverview();
+  m.innerHTML=!isMgr()?vStaff():S.tab==="shifts"?vShifts():S.tab==="tanks"?vTanks():S.tab==="recon"?vRecon():S.tab==="pnl"?vPnl():S.tab==="cashbook"?vCashbook():S.tab==="ledgers"?vLedgers():S.tab==="margin"?vMargin():S.tab==="credit"?vCredit():S.tab==="setup"?vSetup():S.tab==="reports"?vReports():S.tab==="activity"?vActivity():S.tab==="duties"?vDuties():S.tab==="workers"?vWorkers():S.tab==="expenses"?vExpenses():S.tab==="approvals"?vApprovals():S.tab==="payroll"?vPayroll():S.tab==="files"?vFiles():S.tab==="badges"?vBadges():S.tab==="docs"?vDocsMgr():S.tab==="budget"?vBudget():S.tab==="analytics"?vAnalytics():vShopCard()+vOverview();
   renderNav();renderTop();
   if(keep!==null){var q=document.getElementById("q");if(q){q.focus();try{q.setSelectionRange(keep,keep)}catch(e){}}}
 }
@@ -2049,14 +2049,15 @@ document.addEventListener("keydown",function(ev){if(ev.key==="Escape"){var dr=do
 
 /* ---------- Petrol station: shifts, tanks, credit ---------- */
 var BRANCHES=[];
-var PS={wet:[],fc:[],wetDays:7,checks:[],activity:[],reports:[],stations:[],fuels:[],tanks:[],pumps:[],shifts:[],readings:[],log:[],customers:[],credit:[]};
+var PS={pl:[],pur:[],accP:"m",wet:[],fc:[],wetDays:7,checks:[],activity:[],reports:[],stations:[],fuels:[],tanks:[],pumps:[],shifts:[],readings:[],log:[],customers:[],credit:[]};
 async function loadShop(){
   var r=await Promise.all([sb.from("fp_stations").select("*").order("id"),sb.from("fp_fuels").select("*").order("id"),sb.from("fp_tanks").select("*").order("id"),sb.from("fp_pumps").select("*").order("id"),
-    sb.from("fp_shifts").select("*").order("opened_at",{ascending:false}).limit(120),sb.from("fp_tank_log").select("*").order("at",{ascending:false}).limit(300),
+    sb.from("fp_shifts").select("*").order("opened_at",{ascending:false}).limit(600),sb.from("fp_tank_log").select("*").order("at",{ascending:false}).limit(300),
     sb.from("fp_customers").select("*").order("name"),sb.from("fp_credit").select("*").order("at",{ascending:false}).limit(5000),sb.from("fp_reports").select("*").order("at",{ascending:false}).limit(100),sb.from("fp_check_items").select("*").order("pos"),sb.from("fp_activity").select("*").order("at",{ascending:false}).limit(150)]);
   for(var i=0;i<r.length;i++)if(r[i].error){console.error(r[i].error);toast("Could not load station data. Check your connection.");return}
   PS.stations=r[0].data;PS.fuels=r[1].data;PS.tanks=r[2].data;PS.pumps=r[3].data;PS.shifts=r[4].data;PS.log=r[5].data;PS.customers=r[6].data;PS.credit=r[7].data;PS.reports=r[8].data;PS.checks=r[9].data;PS.activity=r[10].data;
   BRANCHES=PS.stations.map(function(s){return s.name});
+  if(isMgr()){var ac=accRange(),q=await Promise.all([sb.rpc("fp_fuel_pl",{p_from:ac.from,p_to:ac.to}),sb.rpc("fp_purchases",{p_from:ac.from,p_to:ac.to})]);PS.pl=q[0].error?[]:q[0].data;PS.pur=q[1].error?[]:q[1].data;if(q[0].error)console.error(q[0].error)}
   if(canOps()){var w=await Promise.all([sb.rpc("fp_wetstock",{p_from:daysAgo(PS.wetDays)}),sb.rpc("fp_forecast")]);PS.wet=w[0].error?[]:w[0].data;PS.fc=w[1].error?[]:w[1].data;if(w[0].error)console.error(w[0].error)}
   var open=PS.shifts.filter(function(s){return s.status==="open"}).map(function(s){return s.id});
   PS.readings=[];
@@ -2152,6 +2153,54 @@ function alertList(){
 }
 function vAlerts(){var a=alertList();if(!a.length)return"";
   return '<div class="sec"><h3>Needs your attention</h3><div class="list">'+a.slice(0,10).map(function(x){return '<div class="item"><span class="grow"><span class="t1" style="display:block;white-space:normal">'+esc(x.t)+'</span><span class="t2" style="display:block;white-space:normal">'+esc(x.d)+"</span></span></div>"}).join("")+"</div></div>"}
+function p2(n){return(n<10?"0":"")+n}
+function ymd(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function accRange(){var t=today(),y=Number(t.slice(0,4)),m=Number(t.slice(5,7));
+  if(PS.accP==="l")return{from:ymd(new Date(y,m-2,1)),to:ymd(new Date(y,m-1,0)),name:new Date(y,m-2,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"})};
+  if(PS.accP==="y")return{from:y+"-01-01",to:t,name:"Year "+y+" to date"};
+  return{from:t.slice(0,8)+"01",to:t,name:new Date(y,m-1,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"})+" to date"}}
+function accHead(title){var p=[["m","This month"],["l","Last month"],["y","This year"]];
+  return '<div class="row-h"><h2>'+title+'</h2></div><div class="acts" style="margin-top:12px">'+p.map(function(x){return '<button class="btn sm'+(PS.accP===x[0]?" pri":"")+'" data-act="p_acc" data-id="'+x[0]+'">'+x[1]+"</button>"}).join("")+'</div><p class="note" style="margin-top:8px">'+esc(accRange().name)+"</p>"}
+function accRow(l,v,o){o=o||{};return '<div class="item"><span class="grow"><span class="t1" style="display:block;white-space:normal'+(o.b?";font-weight:700":"")+'">'+l+'</span>'+(o.d?'<span class="t2" style="display:block;white-space:normal">'+o.d+"</span>":"")+'</span><span class="amt"'+(o.c?' style="color:'+o.c+'"':"")+'>'+v+"</span></div>"}
+function accShifts(){var r=accRange();return PS.shifts.filter(function(x){return x.status==="closed"&&x.day>=r.from&&x.day<=r.to})}
+function accExp(){var r=accRange();return S.allExp.filter(function(e){return e.status==="approved"&&e.date>=r.from&&e.date<=r.to})}
+function vPnl(){
+  var h=accHead("Profit and loss");
+  if(!PS.stations.length)return h+'<div class="sec" style="margin-top:14px">'+noSetup()+"</div>";
+  var sales=0,cogs=0,lit=0,noCost=false;PS.pl.forEach(function(x){sales+=num(x.sales);cogs+=num(x.cogs);lit+=num(x.litres);if(!num(x.avg_cost))noCost=true});
+  var ex=accExp(),tot=ex.reduce(function(a,e){return a+e.amount},0),gp=sales-cogs,np=gp-tot;
+  h+='<div class="sec" style="margin-top:14px"><div class="list">'+accRow("Fuel sales",fmt(sales),{d:litres(lit)+" sold"})+accRow("Less: cost of fuel sold",fmt(cogs))+accRow("Gross profit",fmt(gp),{b:1,c:gp<0?"var(--bad)":""})+accRow("Less: expenses",fmt(tot),{d:ex.length+" approved"})+accRow("Net profit",fmt(np),{b:1,c:np<0?"var(--bad)":"var(--ok,#0B5D57)"})+"</div>"+(noCost?'<p class="note">Some fuel has no cost recorded, so its cost shows as 0. Enter the cost per litre on each delivery.</p>':"")+"</div>";
+  h+='<div class="sec"><h3>By station</h3><div class="list">'+PS.stations.map(function(st){var a=PS.pl.filter(function(x){return x.station_id===st.id}),sv=0,cg=0;a.forEach(function(x){sv+=num(x.sales);cg+=num(x.cogs)});return accRow(esc(st.name),fmt(sv-cg),{d:"Sales "+fmt(sv)+" · fuel cost "+fmt(cg)})}).join("")+"</div></div>";
+  var by={};ex.forEach(function(e){by[e.category]=(by[e.category]||0)+e.amount});var ks=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
+  h+='<div class="sec"><h3>Expenses by category</h3>'+(ks.length?'<div class="list">'+ks.map(function(k){return accRow(esc(k),fmt(by[k]))}).join("")+"</div>":'<div class="empty"><b>No approved expenses</b><span>Approved expenses in this period appear here.</span></div>')+"</div>";
+  h+='<div class="acts" style="margin-top:12px"><button class="btn sm" data-act="p_acsv" data-id="pnl">Export CSV</button></div><p class="note">Fuel cost is an estimate: litres sold times the average cost of the fuel you received. Other costs come from approved expenses.</p>';return h}
+function vCashbook(){
+  var h=accHead("Daily cash and banking"),sh=accShifts();
+  if(!sh.length)return h+'<div class="sec" style="margin-top:14px"><div class="empty"><b>No closed shifts</b><span>Closed shifts in this period appear here.</span></div></div>';
+  var r=accRange(),days={};sh.forEach(function(x){var d=days[x.day]=days[x.day]||{cash:0,mp:0,cd:0,cr:0,sales:0,v:0,bank:0,rep:false};d.cash+=num(x.cash_counted);d.mp+=num(x.mpesa);d.cd+=num(x.card);d.cr+=num(x.credit);d.sales+=num(x.sales);d.v+=num(x.variance)});
+  PS.reports.forEach(function(p){if(days[p.day]&&p.cash_banked!=null){days[p.day].bank+=num(p.cash_banked);days[p.day].rep=true}});
+  var ks=Object.keys(days).sort().reverse(),T={cash:0,mp:0,cd:0,cr:0,sales:0,v:0,bank:0};ks.forEach(function(k){for(var z in T)T[z]+=days[k][z]});
+  h+='<div class="sec" style="margin-top:14px"><div class="list">'+accRow("Total sales",fmt(T.sales),{b:1,d:"Cash "+fmt(T.cash)+" · M-PESA "+fmt(T.mp)+" · Card "+fmt(T.cd)+" · Credit "+fmt(T.cr)})+accRow("Cash banked (from reports)",fmt(T.bank),{d:"Cash counted "+fmt(T.cash)})+accRow("Cash difference on shifts",fmt(T.v),{c:T.v<0?"var(--bad)":""})+"</div></div>";
+  h+='<div class="sec"><h3>By day</h3><div class="list">'+ks.map(function(k){var d=days[k];return accRow(fdate(k),fmt(d.sales),{d:"Cash "+fmt(d.cash)+" · M-PESA "+fmt(d.mp)+" · Card "+fmt(d.cd)+" · Credit "+fmt(d.cr)+"<br>"+(d.rep?"Banked "+fmt(d.bank)+(Math.round(d.cash-d.bank)?" · not banked "+fmt(d.cash-d.bank):""):"No banking reported")+(Math.round(d.v)?" · shift difference "+fmt(d.v):"")})}).join("")+"</div></div>";
+  return h+'<div class="acts" style="margin-top:12px"><button class="btn sm" data-act="p_acsv" data-id="cash">Export CSV</button></div>'}
+function ageing(){var now=Date.now(),rows=[];PS.customers.forEach(function(c){var cr=PS.credit.filter(function(x){return x.customer_id===c.id}).sort(function(a,b){return new Date(a.at)-new Date(b.at)}),pay=0;
+  cr.forEach(function(x){if(x.kind==="payment")pay+=num(x.amount)});var b=[0,0,0,0];
+  cr.forEach(function(x){if(x.kind!=="sale")return;var a=num(x.amount),u=Math.min(a,pay);pay-=u;a-=u;if(a<=0)return;var d=(now-new Date(x.at))/864e5;b[d<=30?0:d<=60?1:d<=90?2:3]+=a});
+  var t=b[0]+b[1]+b[2]+b[3];if(t>0)rows.push({c:c,b:b,t:t})});return rows.sort(function(a,b){return b.t-a.t})}
+function vLedgers(){
+  var h=accHead("Debtors and suppliers"),ag=ageing(),T=[0,0,0,0,0];ag.forEach(function(r){r.b.forEach(function(v,i){T[i]+=v});T[4]+=r.t});
+  h+='<div class="sec" style="margin-top:14px"><h3>Debtors (credit customers)</h3>'+(ag.length?'<div class="list">'+accRow("Total owed to you",fmt(T[4]),{b:1,d:"0-30 days "+fmt(T[0])+" · 31-60 "+fmt(T[1])+" · 61-90 "+fmt(T[2])+" · over 90 "+fmt(T[3])})+ag.map(function(r){return accRow(esc(r.c.name),fmt(r.t),{d:"0-30 "+fmt(r.b[0])+" · 31-60 "+fmt(r.b[1])+" · 61-90 "+fmt(r.b[2])+" · over 90 "+fmt(r.b[3]),c:r.b[3]>0?"var(--bad)":""})}).join("")+"</div>":'<div class="empty"><b>Nobody owes you</b><span>Customers with a balance appear here with their age.</span></div>')+'<p class="note">Payments are applied to the oldest credit first. This list shows what is owed today, whatever the period above.</p></div>';
+  var tc=0,tl=0;PS.pur.forEach(function(x){tc+=num(x.cost);tl+=num(x.litres)});
+  h+='<div class="sec"><h3>Fuel bought from suppliers</h3>'+(PS.pur.length?'<div class="list">'+accRow("Total purchases",fmt(tc),{b:1,d:litres(tl)})+PS.pur.map(function(x){return accRow(esc(x.supplier),fmt(x.cost),{d:esc(fuelOf(x.fuel_id))+" · "+litres(x.litres)+" · "+x.deliveries+(Number(x.deliveries)===1?" delivery":" deliveries")+" · last "+fdate(x.last_day)})}).join("")+"</div>":'<div class="empty"><b>No deliveries</b><span>Deliveries in this period appear here, by supplier.</span></div>')+"</div>";
+  return h+'<div class="acts" style="margin-top:12px"><button class="btn sm" data-act="p_acsv" data-id="debt">Export debtors CSV</button></div>'}
+function vMargin(){
+  var h=accHead("Fuel margin and VAT"),by={};
+  PS.pl.forEach(function(x){var k=x.fuel_id,o=by[k]=by[k]||{l:0,s:0,c:0};o.l+=num(x.litres);o.s+=num(x.sales);o.c+=num(x.cogs)});
+  var ks=Object.keys(by),sales=0,cogs=0;ks.forEach(function(k){sales+=by[k].s;cogs+=by[k].c});
+  h+='<div class="sec" style="margin-top:14px"><h3>Profit per litre</h3>'+(ks.length?'<div class="list">'+ks.map(function(k){var o=by[k],pl=o.l?(o.s-o.c)/o.l:0;return accRow(esc(fuelOf(Number(k))),"KES "+pl.toFixed(2)+"/L",{d:litres(o.l)+" · sells at KES "+(o.l?(o.s/o.l).toFixed(2):"0")+" · costs KES "+(o.l?(o.c/o.l).toFixed(2):"0")+" · margin "+(o.s?((o.s-o.c)/o.s*100).toFixed(1):"0")+"%"})}).join("")+"</div>":'<div class="empty"><b>No sales</b><span>Margins appear after shifts are closed.</span></div>')+"</div>";
+  var pc=0;PS.pur.forEach(function(x){pc+=num(x.cost)});var out=sales*16/116,inn=pc*16/116;
+  h+='<div class="sec"><h3>VAT estimate (16%)</h3><div class="list">'+accRow("VAT on sales",fmt(out),{d:"Sales "+fmt(sales)})+accRow("VAT on fuel bought",fmt(inn),{d:"Purchases "+fmt(pc)})+accRow(out-inn>=0?"VAT payable (estimate)":"VAT refundable (estimate)",fmt(Math.abs(out-inn)),{b:1})+'</div><p class="note">This assumes pump prices and supplier costs include 16% VAT, and counts only fuel. It is a guide for your accountant, not a VAT return. Check the rate and any zero-rated or exempt items with your accountant.</p></div>';
+  return h}
 function fcOf(id){return PS.fc.filter(function(x){return x.tank_id===id})[0]||{}}
 function vRecon(){
   var h='<div class="row-h"><h2>Stock reconciliation</h2></div><div class="acts" style="margin-top:12px">'+[7,30].map(function(d){return '<button class="btn sm'+(PS.wetDays===d?" pri":"")+'" data-act="p_wet" data-id="'+d+'">Last '+d+" days</button>"}).join("")+"</div>";
@@ -2227,6 +2276,12 @@ async function pRpc(name,args,ok){var r=await sb.rpc(name,args);if(r.error){toas
 document.addEventListener("click",async function(ev){
   var t=ev.target.closest("[data-act]");if(!t)return;var a=t.dataset.act;
   if(a.indexOf("p_")!==0)return;var id=t.dataset.id;
+  if(a==="p_acc"){PS.accP=id;loadShop().then(render);return}
+  if(a==="p_acsv"){var r=accRange();
+    if(id==="pnl")exportCsv("profit-and-loss-"+r.from+".csv",["Station","Fuel","Litres","Sales (KES)","Average cost per litre","Fuel cost (KES)"],PS.pl.map(function(x){return[stName(x.station_id),fuelOf(x.fuel_id),x.litres,x.sales,x.avg_cost,x.cogs]}));
+    else if(id==="cash")exportCsv("daily-cash-"+r.from+".csv",["Day","Station","Shift","Sales","Cash counted","M-PESA","Card","Credit","Difference"],accShifts().map(function(x){return[x.day,stName(x.station_id),x.kind,x.sales,x.cash_counted,x.mpesa,x.card,x.credit,x.variance]}));
+    else exportCsv("debtors-"+today()+".csv",["Customer","0-30 days","31-60 days","61-90 days","Over 90 days","Total owed"],ageing().map(function(x){return[x.c.name,x.b[0],x.b[1],x.b[2],x.b[3],x.t]}));
+    return}
   if(a==="p_wet"){PS.wetDays=Number(id);loadShop().then(render);return}
   if(a==="p_csv"){exportCsv("shifts-"+today()+".csv",["Day","Station","Shift","Litres","Sales (KES)","M-PESA","Card","Credit","Cash expected","Cash counted","Difference","Closed by","Note"],PS.shifts.filter(function(s){return s.status==="closed"}).map(function(s){return [s.day,stName(s.station_id),s.kind,s.litres,s.sales,s.mpesa,s.card,s.credit,s.cash_expected,s.cash_counted,s.variance,memberName(s.closed_by),s.note]}));return}
   if(a==="p_report"){if(!PS.stations.length){toast("No stations yet.");return}return pForm("Report to manager","report",pSel("Station","station",PS.stations,function(s){return s.name})+pInp("Day","day","date",'value="'+today()+'" max="'+today()+'" required')+'<div class="field"><label>Report</label><textarea class="textarea" name="body" required maxlength="2000" rows="5" placeholder="How the day went, problems, money banked, anything the manager should know"></textarea></div>'+pInp("Cash banked (KES, optional)","banked","number",'min="0" step="1" inputmode="decimal"')+'<p class="note">Litres, sales and cash differences are added automatically from the closed shifts of that day.</p>',"Send report")}
