@@ -463,13 +463,13 @@ function renderDrawer(){
     var T=function(ic,label,v,badge){return drItem(ic,label,"tab",' data-v="'+v+'"',S.tab===v,badge)};
     secs=[
       ["Dashboard",[T(ICON.home,"Overview","overview")]],
-      ["Station",[T(ICON.cash,"Shifts","shifts"),T(ICON.plan,"Tanks and deliveries","tanks"),T(ICON.people,"Credit customers","credit"),T(ICON.file,"Supervisor reports","reports",unseenReports().length),T(ICON.check,"Activity log","activity"),T(ICON.plan,"Prices and setup","setup"),T(ICON.file,"Duties and routine","duties")]],
+      ["Station",[T(ICON.cash,"Shifts","shifts"),T(ICON.plan,"Tanks and deliveries","tanks"),T(ICON.chart,"Stock reconciliation","recon"),T(ICON.people,"Credit customers","credit"),T(ICON.file,"Supervisor reports","reports",unseenReports().length),T(ICON.check,"Activity log","activity"),T(ICON.plan,"Prices and setup","setup"),T(ICON.file,"Duties and routine","duties")]],
       ["Finance",[T(ICON.cash,"Expenses","expenses"),T(ICON.check,"Approvals","approvals",pn),T(ICON.plan,"Budget plan","budget"),T(ICON.chart,"Analytics","analytics")]],
       ["Account",[drItem(ICON.user,"My account","account")].concat(isAdmin()?[drItem(ICON.people,"Team members","team")]:[]).concat(isInstalled()?[]:[drItem(ICON.down,"Install app","install")]).concat([drItem(ICON.out,"Sign out","signout")])]
     ];
   }else{
     secs=[
-      ["Station",S.sup?[drItem(ICON.cash,"Shifts","stab",' data-v="shift"',S.stab==="shift"),drItem(ICON.plan,"Tanks and deliveries","stab",' data-v="tanks"',S.stab==="tanks"),drItem(ICON.people,"Credit customers","stab",' data-v="credit"',S.stab==="credit"),drItem(ICON.file,"Report to manager","stab",' data-v="report"',S.stab==="report"),drItem(ICON.check,"Duties and routine","stab",' data-v="duties"',S.stab==="duties")]:[drItem(ICON.cash,"My sales shifts","stab",' data-v="shift"',S.stab==="shift"),drItem(ICON.check,"Duties and routine","stab",' data-v="duties"',S.stab==="duties")]],
+      ["Station",S.sup?[drItem(ICON.cash,"Shifts","stab",' data-v="shift"',S.stab==="shift"),drItem(ICON.plan,"Tanks and deliveries","stab",' data-v="tanks"',S.stab==="tanks"),drItem(ICON.chart,"Stock reconciliation","stab",' data-v="recon"',S.stab==="recon"),drItem(ICON.people,"Credit customers","stab",' data-v="credit"',S.stab==="credit"),drItem(ICON.file,"Report to manager","stab",' data-v="report"',S.stab==="report"),drItem(ICON.check,"Duties and routine","stab",' data-v="duties"',S.stab==="duties")]:[drItem(ICON.cash,"My sales shifts","stab",' data-v="shift"',S.stab==="shift"),drItem(ICON.check,"Duties and routine","stab",' data-v="duties"',S.stab==="duties")]],
       ["My work",[drItem(ICON.cash,"My expenses","stab",' data-v="exp"',S.stab==="exp")]],
       ["Account",[drItem(ICON.user,"My account","account")].concat(isInstalled()?[]:[drItem(ICON.down,"Install app","install")]).concat([drItem(ICON.out,"Sign out","signout")])]
     ];
@@ -649,7 +649,7 @@ function vApprovals(){
   if(dec.length)h+='<div class="sec"><h3>Recently decided</h3><div class="list">'+dec.map(function(e){return '<button class="item" data-act="viewe" data-id="'+esc(e.id)+'"><span class="grow"><span class="t1" style="display:block">'+esc(e.description||e.category)+'</span><span class="t2" style="display:block">'+esc(memberName(e.submittedBy)+" · "+fdate(e.date))+'</span></span><span><span class="amt" style="display:block">'+fmt(e.amount)+'</span><span class="pill '+(e.status==="approved"?"ok":"bad")+'" style="display:block;margin-top:4px;text-align:center">'+(e.status==="approved"?"Approved":"Rejected")+"</span></span></button>"}).join("")+"</div></div>";
   return h;
 }
-function vStaff(){return S.stab==="shift"?vShifts():S.sup&&S.stab==="tanks"?vTanks():S.sup&&S.stab==="credit"?vCredit():S.sup&&S.stab==="report"?vReports():S.stab==="duties"?vDuties():S.stab==="pay"?vPayslips():vStaff0()}
+function vStaff(){return S.stab==="shift"?vShifts():S.sup&&S.stab==="tanks"?vTanks():S.sup&&S.stab==="recon"?vRecon():S.sup&&S.stab==="credit"?vCredit():S.sup&&S.stab==="report"?vReports():S.stab==="duties"?vDuties():S.stab==="pay"?vPayslips():vStaff0()}
 function vStaff0(){
   var mine=S.allExp.slice().sort(byDateDesc);
   var pend=mine.filter(function(e){return e.status==="pending"});
@@ -679,7 +679,7 @@ function vStaff0(){
 function render(){
   var m=document.getElementById("main");
   var f=document.activeElement,keep=f&&f.id==="q"?f.selectionStart:null;
-  m.innerHTML=!isMgr()?vStaff():S.tab==="shifts"?vShifts():S.tab==="tanks"?vTanks():S.tab==="credit"?vCredit():S.tab==="setup"?vSetup():S.tab==="reports"?vReports():S.tab==="activity"?vActivity():S.tab==="duties"?vDuties():S.tab==="workers"?vWorkers():S.tab==="expenses"?vExpenses():S.tab==="approvals"?vApprovals():S.tab==="payroll"?vPayroll():S.tab==="files"?vFiles():S.tab==="badges"?vBadges():S.tab==="docs"?vDocsMgr():S.tab==="budget"?vBudget():S.tab==="analytics"?vAnalytics():vShopCard()+vOverview();
+  m.innerHTML=!isMgr()?vStaff():S.tab==="shifts"?vShifts():S.tab==="tanks"?vTanks():S.tab==="recon"?vRecon():S.tab==="credit"?vCredit():S.tab==="setup"?vSetup():S.tab==="reports"?vReports():S.tab==="activity"?vActivity():S.tab==="duties"?vDuties():S.tab==="workers"?vWorkers():S.tab==="expenses"?vExpenses():S.tab==="approvals"?vApprovals():S.tab==="payroll"?vPayroll():S.tab==="files"?vFiles():S.tab==="badges"?vBadges():S.tab==="docs"?vDocsMgr():S.tab==="budget"?vBudget():S.tab==="analytics"?vAnalytics():vShopCard()+vOverview();
   renderNav();renderTop();
   if(keep!==null){var q=document.getElementById("q");if(q){q.focus();try{q.setSelectionRange(keep,keep)}catch(e){}}}
 }
@@ -2049,7 +2049,7 @@ document.addEventListener("keydown",function(ev){if(ev.key==="Escape"){var dr=do
 
 /* ---------- Petrol station: shifts, tanks, credit ---------- */
 var BRANCHES=[];
-var PS={checks:[],activity:[],reports:[],stations:[],fuels:[],tanks:[],pumps:[],shifts:[],readings:[],log:[],customers:[],credit:[]};
+var PS={wet:[],fc:[],wetDays:7,checks:[],activity:[],reports:[],stations:[],fuels:[],tanks:[],pumps:[],shifts:[],readings:[],log:[],customers:[],credit:[]};
 async function loadShop(){
   var r=await Promise.all([sb.from("fp_stations").select("*").order("id"),sb.from("fp_fuels").select("*").order("id"),sb.from("fp_tanks").select("*").order("id"),sb.from("fp_pumps").select("*").order("id"),
     sb.from("fp_shifts").select("*").order("opened_at",{ascending:false}).limit(120),sb.from("fp_tank_log").select("*").order("at",{ascending:false}).limit(300),
@@ -2057,11 +2057,13 @@ async function loadShop(){
   for(var i=0;i<r.length;i++)if(r[i].error){console.error(r[i].error);toast("Could not load station data. Check your connection.");return}
   PS.stations=r[0].data;PS.fuels=r[1].data;PS.tanks=r[2].data;PS.pumps=r[3].data;PS.shifts=r[4].data;PS.log=r[5].data;PS.customers=r[6].data;PS.credit=r[7].data;PS.reports=r[8].data;PS.checks=r[9].data;PS.activity=r[10].data;
   BRANCHES=PS.stations.map(function(s){return s.name});
+  if(canOps()){var w=await Promise.all([sb.rpc("fp_wetstock",{p_from:daysAgo(PS.wetDays)}),sb.rpc("fp_forecast")]);PS.wet=w[0].error?[]:w[0].data;PS.fc=w[1].error?[]:w[1].data;if(w[0].error)console.error(w[0].error)}
   var open=PS.shifts.filter(function(s){return s.status==="open"}).map(function(s){return s.id});
   PS.readings=[];
   if(open.length){var rr=await sb.from("fp_readings").select("*").in("shift_id",open);if(rr.error){console.error(rr.error);toast("Could not load pump readings.")}else PS.readings=rr.data}
 }
 function num(v){return Number(v||0)}
+function daysAgo(n){var d=new Date(Date.now()+3*36e5-n*864e5);return d.toISOString().slice(0,10)}
 function litres(n){return num(n).toLocaleString("en-KE",{maximumFractionDigits:1})+" L"}
 function stName(id){var x=byId2(PS.stations,id);return x?x.name:""}
 function byId2(a,id){for(var i=0;i<a.length;i++)if(String(a[i].id)===String(id))return a[i];return null}
@@ -2141,12 +2143,32 @@ function alertList(){
     if(s.status==="open"&&Date.now()-new Date(s.opened_at)>12*36e5)a.push({t:"Shift open for over 12 hours",d:w+" · "+memberName(s.opened_by)});
   });
   PS.log.forEach(function(l){if(l.kind==="dip"&&num(l.litres)<=-50&&l.day>=cut){var t=byId2(PS.tanks,l.tank_id);a.push({t:"Fuel loss of "+litres(-l.litres)+" found by dip",d:(t?t.name+" · "+stName(t.station_id):"")+" · "+fdate(l.day)})}});
+  PS.tanks.forEach(function(t){var f=byId2(PS.fuels,t.fuel_id),c=fcOf(t.id);
+    if(f&&c.days_left!=null&&num(f.reorder_days)>0&&num(c.days_left)<=num(f.reorder_days)&&num(t.litres)>num(f.low_at))a.push({t:"Order fuel: "+t.name+" has about "+num(c.days_left)+" days left",d:stName(t.station_id)+" · "+fuelOf(t.fuel_id)+" · sells about "+litres(c.avg_daily)+" a day"});
+    var w=PS.wet.filter(function(x){return x.tank_id===t.id})[0];if(w&&num(w.water_l)>=10)a.push({t:"Water found in "+t.name+": "+litres(w.water_l),d:stName(t.station_id)+" · "+fuelOf(t.fuel_id)+" · check the tank before selling"})});
   lowTanks().forEach(function(t){a.push({t:"Low tank: "+t.name+" at "+litres(t.litres),d:stName(t.station_id)+" · "+fuelOf(t.fuel_id)})});
   PS.customers.forEach(function(c){var b=custBal(c.id);if(c.active!==false&&num(c.credit_limit)>0&&b>=num(c.credit_limit)*0.8)a.push({t:c.name+" is at "+Math.round(b/num(c.credit_limit)*100)+"% of the credit limit",d:"Owes "+fmt(b)+" of "+fmt(c.credit_limit)})});
   return a;
 }
 function vAlerts(){var a=alertList();if(!a.length)return"";
   return '<div class="sec"><h3>Needs your attention</h3><div class="list">'+a.slice(0,10).map(function(x){return '<div class="item"><span class="grow"><span class="t1" style="display:block;white-space:normal">'+esc(x.t)+'</span><span class="t2" style="display:block;white-space:normal">'+esc(x.d)+"</span></span></div>"}).join("")+"</div></div>"}
+function fcOf(id){return PS.fc.filter(function(x){return x.tank_id===id})[0]||{}}
+function vRecon(){
+  var h='<div class="row-h"><h2>Stock reconciliation</h2></div><div class="acts" style="margin-top:12px">'+[7,30].map(function(d){return '<button class="btn sm'+(PS.wetDays===d?" pri":"")+'" data-act="p_wet" data-id="'+d+'">Last '+d+" days</button>"}).join("")+"</div>";
+  h+='<p class="note" style="margin-top:10px">Opening stock plus deliveries, minus fuel sold on the pump meters, plus or minus dip corrections, equals the stock now. A dip loss above 0.5% of the fuel handled is flagged.</p>';
+  if(!PS.tanks.length)return h+'<div class="sec" style="margin-top:14px">'+noSetup()+"</div>";
+  h+=PS.stations.map(function(st){
+    var tk=PS.tanks.filter(function(t){return t.station_id===st.id});if(!tk.length)return"";
+    var cut=daysAgo(PS.wetDays),sh=PS.shifts.filter(function(x){return x.station_id===st.id&&x.status==="closed"&&x.day>=cut});
+    var cash=sh.reduce(function(a,x){return a+num(x.variance)},0),sold=sh.reduce(function(a,x){return a+num(x.sales)},0),lit=sh.reduce(function(a,x){return a+num(x.litres)},0);
+    var out='<div class="sec" style="margin-top:14px"><h3>'+esc(st.name)+'</h3><div class="list"><div class="item"><span class="grow"><span class="t1" style="display:block">Pumps and cash</span><span class="t2" style="display:block;white-space:normal">'+sh.length+(sh.length===1?" closed shift":" closed shifts")+" · "+litres(lit)+" sold · "+fmt(sold)+'</span></span><span>'+varPill(cash)+"</span></div>";
+    tk.forEach(function(t){var w=PS.wet.filter(function(x){return x.tank_id===t.id})[0];if(!w)return;
+      var handled=num(w.opening)+num(w.delivered),loss=-num(w.dip_adjust),pct=handled>0?loss/handled*100:0,bad=loss>0&&pct>0.5,wt=num(w.water_l),f=fcOf(t.id);
+      out+='<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><span class="t1">'+esc(t.name+" · "+fuelOf(t.fuel_id))+'</span><span>'+(loss>0?'<span class="pill '+(bad?"bad":"warn")+'">Lost '+litres(loss)+" ("+pct.toFixed(2)+"%)</span>":num(w.dip_adjust)>0?'<span class="pill warn">Gained '+litres(w.dip_adjust)+"</span>":'<span class="pill ok">Balanced</span>')+"</span></div>"+
+      '<div class="t2" style="white-space:normal;margin-top:6px;line-height:1.7">Opening '+litres(w.opening)+"<br>+ Delivered "+litres(w.delivered)+"<br>&minus; Sold "+litres(w.sold)+"<br>"+(num(w.dip_adjust)>=0?"+ ":"&minus; ")+"Dip correction "+litres(Math.abs(num(w.dip_adjust)))+"<br><b>= Stock now "+litres(w.closing)+"</b>"+
+      (f.avg_daily?"<br>Sells about "+litres(f.avg_daily)+" a day"+(f.days_left!=null?" · about "+num(f.days_left)+" days left":""):"")+(wt>0?'<br><span style="color:var(--bad)">Water at last dip: '+litres(wt)+"</span>":"")+"</div></div>"});
+    return out+"</div></div>"}).join("");
+  return h}
 var ACT={open:"Opened shift",close:"Closed shift",override:"Closed for attendant",reopen:"Reopened shift",delivery:"Fuel delivery",dip:"Tank dip",meter:"Meter corrected",credit:"Credit sale",payment:"Credit payment",void:"Entry removed",report:"Daily report",price:"Price change",customer:"Customer",setup:"Setup"};
 function vActivity(){
   var h='<div class="row-h"><h2>Activity log</h2></div><div class="sec" style="margin-top:14px">';
@@ -2176,7 +2198,7 @@ function vReports(){
 function openShiftById(id){var s=byId2(PS.shifts,id);return s&&s.status==="open"}
 function vSetup(){
   var h='<div class="row-h"><h2>Setup</h2></div><div class="sec" style="margin-top:14px"><h3>Fuel prices (per litre)</h3><div class="list">'+PS.fuels.map(function(f){
-    return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc(f.name)+'</span><span class="t2" style="display:block">Warn below '+litres(f.low_at)+'</span></span><span class="amt">'+(num(f.price)?fmt(f.price):"Not set")+'</span><button class="btn sm" data-act="p_price" data-id="'+f.id+'">Change</button></div>'}).join("")+'</div><p class="note">A new price applies from the next shift you open.</p></div>';
+    return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc(f.name)+'</span><span class="t2" style="display:block">Warn below '+litres(f.low_at)+(num(f.epra_cap)?" · EPRA max "+fmt(f.epra_cap):"")+'</span></span><span class="amt">'+(num(f.price)?fmt(f.price):"Not set")+'</span><button class="btn sm" data-act="p_price" data-id="'+f.id+'">Change</button></div>'}).join("")+'</div><p class="note">A new price applies from the next shift you open.</p></div>';
   if(S.role!=="admin")return h;
   h+='<div class="sec"><div class="row-h"><h3>Stations</h3><button class="btn sm" data-act="p_station">'+ICON.plus+"Station</button></div>"+(PS.stations.length?'<div class="list">'+PS.stations.map(function(st){return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc(st.name)+'</span><span class="t2" style="display:block">'+PS.tanks.filter(function(t){return t.station_id===st.id}).length+" tanks · "+PS.pumps.filter(function(p){return p.station_id===st.id}).length+' pumps</span></span><button class="btn sm" data-act="p_rename" data-kind="station" data-id="'+st.id+'">Rename</button></div>'}).join("")+"</div>":"")+"</div>";
   h+='<div class="sec"><div class="row-h"><h3>Tanks</h3><button class="btn sm" data-act="p_tank">'+ICON.plus+"Tank</button></div>"+(PS.tanks.length?'<div class="list">'+PS.tanks.map(function(t){return '<div class="item"><span class="grow"><span class="t1" style="display:block">'+esc(tankLabel(t))+'</span><span class="t2" style="display:block">Capacity '+litres(t.capacity)+'</span></span><button class="btn sm" data-act="p_rename" data-kind="tank" data-id="'+t.id+'">Edit</button></div>'}).join("")+"</div>":'<p class="note">Add the stations first, then each tank.</p>')+"</div>";
@@ -2205,6 +2227,7 @@ async function pRpc(name,args,ok){var r=await sb.rpc(name,args);if(r.error){toas
 document.addEventListener("click",async function(ev){
   var t=ev.target.closest("[data-act]");if(!t)return;var a=t.dataset.act;
   if(a.indexOf("p_")!==0)return;var id=t.dataset.id;
+  if(a==="p_wet"){PS.wetDays=Number(id);loadShop().then(render);return}
   if(a==="p_csv"){exportCsv("shifts-"+today()+".csv",["Day","Station","Shift","Litres","Sales (KES)","M-PESA","Card","Credit","Cash expected","Cash counted","Difference","Closed by","Note"],PS.shifts.filter(function(s){return s.status==="closed"}).map(function(s){return [s.day,stName(s.station_id),s.kind,s.litres,s.sales,s.mpesa,s.card,s.credit,s.cash_expected,s.cash_counted,s.variance,memberName(s.closed_by),s.note]}));return}
   if(a==="p_report"){if(!PS.stations.length){toast("No stations yet.");return}return pForm("Report to manager","report",pSel("Station","station",PS.stations,function(s){return s.name})+pInp("Day","day","date",'value="'+today()+'" max="'+today()+'" required')+'<div class="field"><label>Report</label><textarea class="textarea" name="body" required maxlength="2000" rows="5" placeholder="How the day went, problems, money banked, anything the manager should know"></textarea></div>'+pInp("Cash banked (KES, optional)","banked","number",'min="0" step="1" inputmode="decimal"')+'<p class="note">Litres, sales and cash differences are added automatically from the closed shifts of that day.</p>',"Send report")}
   if(a==="p_seen"){var rs=await sb.rpc("fp_mark_seen",{p_id:id});if(rs.error){toast(rs.error.message);return}await loadShop();render();return}
@@ -2214,11 +2237,11 @@ document.addEventListener("click",async function(ev){
   if(a==="p_csale"){var cs=PS.customers.filter(function(c){return c.active!==false});if(!cs.length){toast("Add a credit customer first.");return}
     return pForm("Credit sale","csale",pSel("Customer","cust",cs,function(c){return canOps()?c.name+" (owes "+fmt(custBal(c.id))+")":c.name})+pSel("Fuel","fuel",PS.fuels,function(f){return f.name+" "+fmt(f.price)+"/L"})+pInp("Litres","litres","number",'required min="0.01" step="0.01" inputmode="decimal"'),"Save",id)}
   if(a==="p_receive"){return pForm("Receive delivery","receive",pSel("Tank","tank",PS.tanks,tankLabel)+pInp("Litres delivered","litres","number",'required min="1" step="0.1" inputmode="decimal"')+pInp("Cost per litre (KES)","cost","number",'required min="0" step="0.01" inputmode="decimal"')+pInp("Supplier","supplier","text",'maxlength="80"')+pInp("Delivery note number","ref","text",'maxlength="40"')+pInp("Date","day","date",'value="'+today()+'" required'),"Save delivery")}
-  if(a==="p_dip")return pForm("Dip reading","dip",pSel("Tank","tank",PS.tanks,function(x){return tankLabel(x)+" · system "+litres(x.litres)})+pInp("Litres measured in the tank","measured","number",'required min="0" step="0.1" inputmode="decimal"')+'<p class="note">The system stock is corrected to your measurement. Close the open shift at that station first.</p>',"Save reading");
+  if(a==="p_dip")return pForm("Dip reading","dip",pSel("Tank","tank",PS.tanks,function(x){return tankLabel(x)+" · system "+litres(x.litres)})+pInp("Litres measured in the tank","measured","number",'required min="0" step="0.1" inputmode="decimal"')+pInp("Water at the bottom, litres (optional)","water","number",'min="0" step="0.1" inputmode="decimal"')+'<p class="note">The system stock is corrected to your measurement. Close the open shift at that station first.</p>',"Save reading");
   if(a==="p_cust")return pForm("New credit customer","cust",pInp("Name","name","text",'required maxlength="80"')+pInp("Phone","phone","tel","")+pInp("Credit limit (KES)","limit","number",'required min="0" step="1" inputmode="decimal"'),"Save");
   if(a==="p_pay"){var cu=byId2(PS.customers,id);return pForm("Payment from "+(cu?cu.name:""),"pay",'<p class="note">Owes '+fmt(custBal(id))+'.</p>'+pInp("Amount (KES)","amount","number",'required min="1" step="1" inputmode="decimal"')+'<div class="field"><label>Paid by</label><select class="select" name="method"><option>M-PESA</option><option>Cash</option><option>Bank transfer</option><option>Cheque</option></select></div>',"Save payment",id)}
   if(a==="p_void")return pForm("Remove entry","void",'<p class="note">Remove this credit entry? The customer’s balance is corrected.</p>',"Remove",id);
-  if(a==="p_price"){var f=byId2(PS.fuels,id);return pForm(f.name+" price","price",pInp("Price per litre (KES)","price","number",'required min="1" step="0.01" inputmode="decimal" value="'+num(f.price)+'"')+pInp("Warn when a tank is at or below (litres)","low","number",'required min="0" step="1" value="'+num(f.low_at)+'"'),"Save",id)}
+  if(a==="p_price"){var f=byId2(PS.fuels,id);return pForm(f.name+" price","price",pInp("Price per litre (KES)","price","number",'required min="1" step="0.01" inputmode="decimal" value="'+num(f.price)+'"')+pInp("Warn when a tank is at or below (litres)","low","number",'required min="0" step="1" value="'+num(f.low_at)+'"')+pInp("EPRA maximum price per litre (KES, 0 = none)","cap","number",'required min="0" step="0.01" inputmode="decimal" value="'+num(f.epra_cap)+'"')+pInp("Days a delivery takes to arrive (for the order alert)","rdays","number",'required min="0" max="30" step="1" value="'+(f.reorder_days==null?3:num(f.reorder_days))+'"'),"Save",id)}
   if(a==="p_station")return pForm("New station","station",pInp("Station name","name","text",'required maxlength="60"'),"Add station");
   if(a==="p_tank"){if(!PS.stations.length){toast("Add a station first.");return}return pForm("New tank","tank",pSel("Station","station",PS.stations,function(s){return s.name})+pSel("Fuel","fuel",PS.fuels,function(f){return f.name})+pInp("Tank name","name","text",'required maxlength="40" placeholder="Tank 1"')+pInp("Capacity (litres)","cap","number",'required min="1" step="1" inputmode="decimal"')+'<p class="note">The tank starts empty. Record the first delivery to add stock.</p>',"Add tank")}
   if(a==="p_pump"){if(!PS.tanks.length){toast("Add a tank first.");return}return pForm("New pump","pump",pSel("Tank it draws from","tank",PS.tanks,tankLabel)+pInp("Pump name","name","text",'required maxlength="40" placeholder="Pump 1"')+pInp("Current meter reading","meter","number",'required min="0" step="0.01" inputmode="decimal"'),"Add pump")}
@@ -2236,13 +2259,13 @@ document.addEventListener("submit",async function(ev){
   else if(k==="reopen")R=await sb.rpc("fp_reopen_shift",{p_shift:id});
   else if(k==="csale")R=await sb.rpc("fp_credit_sale",{p_shift:id,p_customer:o.cust,p_fuel:Number(o.fuel),p_litres:Number(o.litres)});
   else if(k==="receive")R=await sb.rpc("fp_receive",{p_tank:Number(o.tank),p_litres:Number(o.litres),p_cost:Number(o.cost),p_supplier:o.supplier||null,p_ref:o.ref||null,p_day:o.day||null});
-  else if(k==="dip")R=await sb.rpc("fp_dip",{p_tank:Number(o.tank),p_measured:Number(o.measured)});
+  else if(k==="dip")R=await sb.rpc("fp_dip",{p_tank:Number(o.tank),p_measured:Number(o.measured),p_water:o.water===""||o.water==null?null:Number(o.water)});
   else if(k==="pay")R=await sb.rpc("fp_credit_payment",{p_customer:id,p_amount:Number(o.amount),p_method:o.method});
   else if(k==="report")R=await sb.rpc("fp_submit_report",{p_station:Number(o.station),p_day:o.day,p_body:o.body,p_banked:o.banked?Number(o.banked):null});
   else if(k==="void")R=await sb.rpc("fp_void_credit",{p_id:id});
   else if(k==="meter")R=await sb.rpc("fp_set_meter",{p_pump:Number(id),p_meter:Number(o.meter)});
   else if(k==="cust")R=await sb.from("fp_customers").insert({name:o.name,phone:o.phone||null,credit_limit:Number(o.limit)});
-  else if(k==="price")R=await sb.from("fp_fuels").update({price:Number(o.price),low_at:Number(o.low)}).eq("id",Number(id));
+  else if(k==="price")R=await sb.from("fp_fuels").update({price:Number(o.price),low_at:Number(o.low),epra_cap:Number(o.cap),reorder_days:Number(o.rdays)}).eq("id",Number(id));
   else if(k==="station")R=await sb.from("fp_stations").insert({name:o.name});
   else if(k==="tank")R=await sb.from("fp_tanks").insert({station_id:Number(o.station),fuel_id:Number(o.fuel),name:o.name,capacity:Number(o.cap)});
   else if(k==="pump"){var tk=byId2(PS.tanks,o.tank);R=await sb.from("fp_pumps").insert({station_id:tk.station_id,tank_id:tk.id,name:o.name,meter:Number(o.meter)})}
